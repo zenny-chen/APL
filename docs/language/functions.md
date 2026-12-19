@@ -4,6 +4,8 @@
 
 **Design direction.** AL treats functions as values. A program can bind, pass, return and call a function using its type. A uniquely resolved name yields a function value. An [overloaded reference](overloading.md#function-references) requires a locally known target type. Parentheses after a value invoke it.
 
+File-level named functions support [forward calls and mutual recursion](scope-and-visibility.md#forward-references). A complete signature can support ordinary call checking before body analysis. Required compile-time calls also need an available implementation.
+
 ## From declaration to call
 
 ```text

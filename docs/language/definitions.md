@@ -16,7 +16,7 @@ let page = address /> PAGE_SHIFT
 let offset = address & PAGE_MASK
 ```
 
-Assume `read_address()` returns a runtime `u32`. The compiler can determine all three definitions before the address is available.
+Read the last three bindings as function locals. Assume `read_address()` returns a runtime `u32`. The compiler can determine all three definitions before the address is available.
 
 | Name | Type | Value | Direct dependency |
 | --- | --- | ---: | --- |
@@ -44,6 +44,10 @@ let result = SIZE * 4u32
 `SIZE` has value 5. The result is 20. The compiler parses the initializer once as an expression. No expansion can change how the use site groups its operators.
 
 A definition follows ordinary lexical scope and visibility. It does not introduce a mutable cell or a source-level address. A backend may still materialize a value in a literal pool. The initial design needs no separate textual macro expansion phase.
+
+### Compile-time entities
+
+A `define` may also bind an [attribute descriptor](attributes.md#named-descriptors) or [module alias](scope-and-visibility.md#module-qualification-and-aliases). Resolve each at the declaration. Neither has a runtime address or a forward declaration. A visible `define` cannot be shadowed, even by a parameter or an explicit `@shadow` binding. [Naming](../coding-conventions.md#names-by-semantic-role) follows the entity's role.
 
 ### Definition order
 
@@ -97,6 +101,5 @@ Here `C2047` identifies `PAGE_SIZE` in the same snapshot. An editor can ask sepa
 
 ## Open questions
 
-- Can an explicitly constant-capable local `let` satisfy a constant requirement, or should this remain exclusive to `define` and other designated forms?
 - How should a generic body express a definition that depends on an as-yet unknown shape? The strict definition-site rule currently excludes unresolved values.
 - Should module exports of target-dependent definitions carry a target profile in their semantic identity?

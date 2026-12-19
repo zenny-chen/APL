@@ -86,7 +86,7 @@ These are separate questions. A value can have a known static type even when its
 | `let` | May depend on runtime input | No | No under the initial proposal |
 | `var` | May depend on runtime input | Yes | No under the initial proposal |
 
-The table describes bindings. Whether an immutable binding permits mutation through a reference is a separate question for the memory model. A compiler may fold a particular `let` without making its use in a constant-only position legal.
+The table describes ordinary local bindings. [File-scope objects](scope-and-visibility.md#global-initialization) require a compile-time initializer even for `var`. This does not turn the object into a `define` constant. Whether an immutable binding permits mutation through a reference is a separate question for the memory model. A compiler may fold a particular `let` without making its use in a constant-only position legal.
 
 ## Text types
 
@@ -142,15 +142,19 @@ type RenderCommand = Task<unit>
 
 A [function type](functions.md#type-grammar-and-compatibility) describes a call. A [capturing lambda](closures.md) also carries an environment. The result type distinguishes [`unit` and `never`](unit-and-never.md). One admits a single value and the other admits none. The latter rules out normal return even when the caller only knows the function type.
 
+## Floating-point types
+
+An unconstrained floating literal has type `f32`. A direct annotation can select the format before the literal is rounded. [Floating-point types and conversions](floating-point.md) explains why `f16` and `bf16` require explicit conversion even though both occupy 16 bits. [Arithmetic contracts](arithmetic-contracts.md) specify rounding, subnormals, NaNs, signed zero, fusion and exceptions.
+
 ## Beyond scalar integers
 
 The [matrix product in the README](../../README.md#al-source-language) uses `read tensor<f16,M,K>` and `read tensor<f16,K,N>`. The two appearances of `K` impose an equality constraint. A type checker can diagnose a mismatch before choosing CPU vector instructions or a GPU tile size. The algorithm explicitly widens operands to `f32` and supplies its own arithmetic contract.
 
-The integer rule for wrapping addition does not define floating-point addition. Floating-point policies, tensor layouts, access qualifiers, and the distinction between shape parameters and runtime sizes require their own decisions.
+The integer rule for wrapping addition does not define floating-point addition. Tensor layouts, access qualifiers, and the distinction between shape parameters and runtime sizes require their own decisions.
 
 ## Open questions
 
-- Which integer and floating-point types should serve as the language defaults for unsuffixed literals?
+- Should `i32` become the default for unsuffixed integer literals?
 - How should the parser and type checker represent the minimum signed value, such as `-128i8`?
 - Should the portable profile require 128-bit integers? Which scalar floating-point formats and aggregate types belong in that profile?
 - Should right shift depend on signedness? See the [candidate operator mapping](operators.md#operator-mapping).

@@ -46,7 +46,7 @@ A suffix fixes the type before lookup. Check the literal against that type's ran
 | `let x = u8(256u16)` | Wraps to `0u8` |
 | `let x = 4294967296usz` | Range error at size width 32, valid at 64 |
 
-Range checking a literal and evaluating a conversion are separate steps. In `u16(256u8)` the invalid operand fails before the outer conversion can run. Unsuffixed defaults for direct calls remain [open](overloading.md#direct-calls-and-literals).
+Range checking a literal and evaluating a conversion are separate steps. In `u16(256u8)` the invalid operand fails before the outer conversion can run. For [direct calls](overloading.md#direct-calls-and-literals), `i32` remains the proposed unsuffixed integer default. Floating literals default to `f32`.
 
 ## Parameterized widths
 

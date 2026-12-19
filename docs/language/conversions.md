@@ -13,7 +13,7 @@ let early = u32(a) + u32(b)                   # 300u32
 let wide = a.widen<u32>() + b.widen<u32>()   # 300u32
 ```
 
-There is no implicit integer promotion. A wider destination annotation cannot recover the carry lost by an earlier addition. Each conversion evaluates its operand once. These rules concern integer sources and destinations. Conversions involving Boolean values, characters or floating-point numbers need their own rules.
+There is no implicit integer promotion. A wider destination annotation cannot recover the carry lost by an earlier addition. Each conversion evaluates its operand once. These rules concern integer sources and destinations. See [floating-point conversions](floating-point.md#conversion-rules) for rounding and exceptional inputs. Boolean values and characters have separate rules.
 
 ## Integer conversion policies
 

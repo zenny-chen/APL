@@ -56,7 +56,7 @@ AL places declarations and definitions in source modules. An exported function h
 
 ### Language design notes
 
-These drafts separate current design choices from proposals and open questions. The examples double as test cases for a future compiler.
+These drafts separate current design choices from proposals and open questions. The examples double as test cases for a future compiler. Unless a fragment shows file scope or says otherwise, read executable statements and runtime bindings as examples inside a function.
 
 | Topic | Question |
 | --- | --- |
@@ -64,10 +64,15 @@ These drafts separate current design choices from proposals and open questions. 
 | [Characters and strings](docs/language/text.md) | What distinguishes a scalar, a code unit and a grapheme in immutable UTF-8 and UTF-16 strings? |
 | [First-class SPMD](docs/language/spmd.md) | How does a logical dispatch run on scalar CPUs, SIMD lanes and GPU workgroups? |
 | [Lexical structure](docs/language/lexical-structure.md#maximal-munch) | Why does maximal munch distinguish `Value<T>=x` from `Value<T> = x`? |
+| [Astra Language Coding Conventions](docs/coding-conventions.md) | How should names distinguish constants, aliases, runtime bindings and types? |
 | [Identifiers](docs/language/identifiers.md) | Which names belong to source code, the compiler, and the target ABI? |
+| [Scope and visibility](docs/language/scope-and-visibility.md) | Which forward references are legal, when is `@shadow` required and how do module aliases work? |
+| [Attributes](docs/language/attributes.md) | How do file defaults, declaration groups and lexical overrides compose? |
 | [Comments](docs/language/comments.md) | How do line comments and nested blocks interact? |
 | [Type system](docs/language/type-system.md) | What is a Boolean, and when does the width of an intermediate result matter? |
 | [Integer types](docs/language/integer-types.md) | How do fixed widths, target-sized indices, storage layout and device capabilities interact? |
+| [Floating-point types](docs/language/floating-point.md) | Which format does a literal use, and when is a conversion a widening? |
+| [Arithmetic contracts](docs/language/arithmetic-contracts.md) | When can fusion, NaN handling or a reduction order change an observable result? |
 | [Conversions and bitcast](docs/language/conversions.md) | When should a conversion wrap, saturate, report overflow or preserve the bit pattern? |
 | [Type aliases](docs/language/type-system.md#transparent-type-aliases) | How can a short name preserve the structure of a nested tuple or callback? |
 | [Function types and signatures](docs/language/functions.md) | What does a caller know when the target is selected at runtime? |
@@ -80,6 +85,7 @@ These drafts separate current design choices from proposals and open questions. 
 | [Bit operations](docs/language/bit-operations.md) | Which bits, elements, or lanes participate in a reduction? |
 | [Definitions](docs/language/definitions.md) | Which values must be known at the declaration? |
 | [Compile-time evaluation](docs/language/compile-time-evaluation.md) | Can the same function compute static and dynamic workgroup counts? |
+| [Semantic analysis and incremental compilation](docs/compiler/semantic-analysis.md) | How can ASC reuse checked functions and preserve arithmetic contracts in AIR? |
 | [Static conditional compilation](docs/language/compile-time-evaluation.md#static-conditional-compilation) | How can `@comptime if` select a runtime implementation for one build? |
 
 ### Demo 1 — A portable matrix product
@@ -98,7 +104,7 @@ contract {
     effects pure
     result fresh
     reduction_order ascending(k)
-    arithmetic f32(round = nearest_even, contract_fma = false)
+    arithmetic f32(round = nearest_even, contract_fma = off)
 }
 algorithm {
     return tensor [i in 0..<M, j in 0..<N] {
@@ -111,7 +117,7 @@ algorithm {
 
 Here `M`, `N`, and `K` are dimension parameters. The same `K` occurs in both inputs. The ranges exclude their upper bounds. Each output starts at zero, so a product with `K = 0` returns an `M × N` tensor of zeros. An empty output dimension gives an empty tensor of the declared shape.
 
-The contract deliberately makes reduction order observable. ASC may compute different output elements in parallel. Splitting a single dot product into independent partial sums and combining them in a tree would require separate justification. A faster mode cannot silently relax this rule.
+The [arithmetic contract](docs/language/arithmetic-contracts.md#fused-multiply-add) keeps the product and sum separate. The contract deliberately makes reduction order observable. ASC may compute different output elements in parallel. Splitting a single dot product into independent partial sums and combining them in a tree would require separate justification. A faster mode cannot silently relax this rule.
 
 ### Demo 2 — Two schedules for one function
 
@@ -515,7 +521,7 @@ The last four directories currently contain contributor guides. For runnable cod
 
 ## Contributing
 
-Programmers, compiler engineers, hardware designers, and AI agents are welcome to contribute. A useful first contribution should make one design choice easier to evaluate.
+Programmers, compiler engineers, hardware designers, and AI agents are welcome to contribute. Use the [Astra Language Coding Conventions](docs/coding-conventions.md) when writing AL examples. A useful first contribution should make one design choice easier to evaluate.
 
 - **Language design.** Propose a minimal grammar for the examples and include a program that should fail type checking.
 - **Semantic tooling.** Prototype a symbol query and show what becomes stale after a source edit.
@@ -530,7 +536,7 @@ For a design proposal, include a motivating program, the expected result, a fail
 - Which parts of a contract can ASC prove statically, and which need runtime checks or explicit assumptions?
 - How should symbol identities survive renames, moves, overload changes, and separate compilation?
 - How should an author mark a schedule as preferred or mandatory?
-- What guarantees should strict floating-point operations provide for subnormals, NaNs, signed zero, and rounding?
+- Which accuracy bounds should transcendental functions provide, and how should devices expose per-invocation exception flags?
 - Which parts of AIR need stable binary compatibility before the first backend ships?
 
 A small first implementation could take the matrix product from AL through an ASIL query and AIR-H to a CPU reference backend. That single path would give the language, editor, and compiler a common example against which to test future changes.

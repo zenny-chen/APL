@@ -101,5 +101,5 @@ A call through [`fn(u32) -> never`](unit-and-never.md#indirect-calls) terminates
 ## Open questions
 
 - Should the binding position accept a tuple pattern or several declarations?
-- Which shadowing rules apply when an outer binding has the same name?
+- How should a header spell [explicit shadowing](scope-and-visibility.md#explicit-shadowing) of an eligible outer object?
 - Should a future pattern match have a dedicated `if let` or `while let` form? Pattern success would be a separate test with its own binding rules.
