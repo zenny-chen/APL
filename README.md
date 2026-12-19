@@ -4,9 +4,9 @@
 
 Astra is a programming language and compiler design for people and AI agents working across CPUs, GPUs, NPUs, and DSPs. A developer can write a matrix product, a GPU specialist can add a tile schedule, and an editor can show a caller the function's contract without loading either implementation.
 
-> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment) runs today with Python 3. The Astra examples are design sketches for a future toolchain.
+> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment) and [three standalone experiments](experiments/README.md) run with Python 3.8 or later. The Astra examples are design sketches for a future toolchain.
 
-[Overview](#overview) · [AL](#al-source-language) · [ASIL](#asil-semantic-interface) · [AIR](#air-intermediate-representation) · [ASC](#asc-compiler) · [Experiment](#reference-experiment) · [Contributing](#contributing)
+[Overview](#overview) · [AL](#al-source-language) · [ASIL](#asil-semantic-interface) · [AIR](#air-intermediate-representation) · [ASC](#asc-compiler) · [Reference](#reference-experiment) · [Experiments](experiments/README.md) · [Repository layout](#repository-layout) · [Contributing](#contributing)
 
 ## Overview
 
@@ -497,6 +497,21 @@ For the 17 × 19 case, the four 16 × 16 groups own 256, 48, 16, and 3 outputs i
 | 16 × 16 | 32 × 8 | 2 | 512 | 256 |
 
 This answers part of the opening review question. The proposed change saves one group on the irregular output and doubles the group count on the square output. Deciding whether to accept it requires a workload distribution and target measurements. With an empty output dimension, the routine models an empty iteration space. A real backend can skip the launch.
+
+The [tile limit experiment](experiments/README.md#tile-limits) adds a hardware constraint to this comparison. Both tiles cover the output, yet only one fits the example target.
+
+## Repository layout
+
+| Directory | What belongs here |
+| --- | --- |
+| [docs/](docs/) | Language and compiler design notes. Start with the [topic index](#language-design-notes). |
+| [experiments/](experiments/README.md) | Runnable prototypes for tile limits, ASIL query invalidation and AIR encoding. |
+| [src/](src/README.md) | Future compiler and toolchain implementations. |
+| [tests/](tests/README.md) | Future conformance and regression tests for implemented behavior. |
+| [examples/](examples/README.md) | Example AL programs and their expected results. |
+| [benchmarks/](benchmarks/README.md) | Reproducible measurements of toolchain or generated code performance. |
+
+The last four directories currently contain contributor guides. For runnable code today, start with the [experiment commands](experiments/README.md#run-all-three).
 
 ## Contributing
 
