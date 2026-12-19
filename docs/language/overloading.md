@@ -2,7 +2,7 @@
 
 [Function types and signatures](functions.md) · [Type system](type-system.md) · [Calling conventions and ABI](../compiler/calling-conventions.md)
 
-**Design direction.** AL resolves ordinary overloads at compile time by exact lookup. A caller supplies a name and an ordered list of argument types. The selected declaration supplies the result type. No implicit conversion, candidate ranking or search through later statements participates in selection.
+**Design direction.** AL resolves ordinary overloads at compile time by exact lookup. A caller supplies a name and an ordered list of argument types. The selected declaration supplies the result type. ASC searches the [complete active function set](scope-and-visibility.md#forward-references) for the scope. It uses no implicit conversion, candidate ranking or inference from later uses of a result.
 
 ## What distinguishes declarations
 
@@ -46,7 +46,9 @@ fn process(x: i32) -> unit
 fn process(x: f32) -> unit
 
 process(10i32)       # Select process(i32)
+process(0.5)         # Defaults to f32
 process(0.5f32)      # Select process(f32)
+process(0.5f64)      # Error. No implicit narrowing.
 process(10u32)       # Error. No exact match.
 process(10i16)       # Error. No implicit widening.
 ```
@@ -55,7 +57,7 @@ The first two lines show signatures only. For a named direct call, determine eac
 
 [Size suffixes](integer-types.md#size-types-and-identity) also fix the argument type. A function accepting `u64` cannot accept `1usz` implicitly, even on a target with 64-bit indices.
 
-**Illustrative defaults.** If integers default to `i32` and floating literals to `f64`, then `process(10)` selects the integer overload and `process(0.5)` fails. Adding `process(u32)` leaves the first call unchanged. The concrete default widths remain open. An explicit initializer such as `let count: u64 = 10` can give the literal its type directly, subject to range checking. An already typed `10i32` keeps its type.
+The default [floating literal](floating-point.md#literals-and-inference) type is `f32`. Adding `process(f64)` leaves `process(0.5)` unchanged. The proposed integer default `i32` would make `process(10)` select the integer overload. An explicit initializer such as `let count: u64 = 10` can give the literal its type directly, subject to range checking. An already typed `10i32` keeps its type.
 
 ## Function references
 

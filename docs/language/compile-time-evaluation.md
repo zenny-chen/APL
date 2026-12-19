@@ -83,16 +83,20 @@ algorithm {
 
 define GROUP_X = group_count(3840u32, 16u32)
 define GROUP_Y = group_count(2160u32, 16u32)
-let dynamic_x = group_count(read_width(), 16u32)
+
+fn dispatch_width() -> u32 {
+    let dynamic_x = group_count(read_width(), 16u32)
+    dynamic_x
+}
 ```
 
 The definitions evaluate to 240 and 135. The local `q` and `r` live inside the evaluator's invocation and obtain their values from its arguments. Neither declaration asks an ordinary runtime binding to satisfy a `define` initializer.
 
 The example assumes unsigned quotient and remainder, an explicit [Boolean conversion](type-system.md#boolean-type) that maps false to zero and true to one, and a runtime `read_width()` that returns `u32`. These spellings and the conversion policy are provisional.
 
-**Proposal for review.** Allow a function marked `@comptime` to run in either context. Under this policy `dynamic_x` is legal. A stricter policy would reject this call. The function attribute alone does not settle which policy AL will adopt.
+**Design direction.** A function marked `@comptime` can run in either context when its types and operations permit it. The local `dynamic_x` is legal. Moving it to file scope would require a constant initializer and fail at `read_width()`.
 
-| Call site | Expected outcome under the dual-use proposal |
+| Call site (each `let` is local) | Expected outcome |
 | --- | --- |
 | `define X = group_count(17u32, 16u32)` | Must evaluate to 2 |
 | `let x = group_count(17u32, 16u32)` | May fold to 2 or execute at runtime |
@@ -117,6 +121,12 @@ The usual ceiling-division shortcut `(size + group_size - 1) / group_size` can o
 
 For positive group sizes, the correction cannot overflow. If the quotient is already the largest possible unsigned value, the divisor was one and the remainder is zero.
 
+## Required evaluation sites
+
+Require a value in the current lexical environment for each active `define` initializer, file-scope `let` or `var` initializer, reached `@comptime if` test and attribute argument. Apply the same rule to compile-time assertions, constant generic arguments and static array lengths as those features are introduced. A missing definition, unavailable function body or runtime dependency must produce a diagnostic. Do not retry at runtime or use a later declaration to repair an earlier use.
+
+See [initialization and forward references](scope-and-visibility.md#global-initialization) for a call that type-checks against a signature but cannot initialize a global object.
+
 ## Evaluation contract
 
 The evaluator must use AL's operand widths, signedness, overflow policies, and shift semantics. A successful required evaluation and a runtime execution of the same defined operation on the same inputs must agree for the same target configuration. The optimization mode cannot change this result.
@@ -132,6 +142,8 @@ A cross-compiler must evaluate a target layout query using the target's layout. 
 
 [Target queries](integer-types.md#target-queries) can initialize a Boolean `define` for static selection. Keep the target and its feature set among the dependencies. For [integer casts](conversions.md#integer-conversion-policies) use the full source value and the final destination range. A [bitcast](conversions.md#scalar-bitcast) must preserve logical bits even if the host would canonicalize a floating-point NaN.
 
+Use the [effective arithmetic contract](arithmetic-contracts.md#strict-defaults) at each operation. In particular, the [4097 example](arithmetic-contracts.md#fused-multiply-add) must distinguish separate rounding from explicit fusion during constant evaluation.
+
 For [text constants](text.md#construction-and-conversion), preserve the literal's scalar sequence and encoding. An evaluator that supports normalization or grapheme segmentation must share the runtime's Unicode rules.
 
 ## Proposed implementation sequence
@@ -146,6 +158,6 @@ A first implementation can stop after step 1. The function example describes the
 ## Failure modes and open questions
 
 - Required evaluation failures in active code must be reported even if the declaration goes unused. A missed optional optimization alone should leave a valid runtime program intact.
-- Should `@comptime` allow both execution contexts? Is a separate compile-time-only attribute necessary?
+- Is a separate compile-time-only function attribute useful for functions whose types also permit runtime execution?
 - Which control-flow and recursion constructs should be allowed, and how should an evaluation budget be specified? A required evaluation that exceeds its budget needs a distinct diagnostic.
 - Which paths through ordinary runtime control flow in an attributed function must the evaluator support? Static conditionals follow the selection rules above.

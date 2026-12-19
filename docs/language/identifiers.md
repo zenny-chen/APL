@@ -27,6 +27,8 @@ Here `...` denotes an inclusive character range. The equivalent ASCII pattern fo
 
 The proposed scanner treats case as significant. The treatment of a lone underscore, non-ASCII identifiers, normalization, and escaped identifiers remains open. A future spelling escape should not allow a user to declare an otherwise forbidden dollar-containing name.
 
+[Astra Language Coding Conventions](../coding-conventions.md) recommends spellings by symbol kind. [Shadowing and module qualification](scope-and-visibility.md#explicit-shadowing) are enforced independently of naming style.
+
 ## Which layer owns a name?
 
 A source spelling, a semantic identity, a printed temporary, and a linker symbol serve different purposes.

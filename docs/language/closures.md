@@ -4,6 +4,8 @@
 
 **Design direction.** A lambda lists every enclosing runtime local it uses, together with the capture mode. A reader can inspect that list to see the lambda's direct dependencies on its enclosing locals. Calls inside the body may have additional effects.
 
+Capture lookup uses the [definition site](scope-and-visibility.md#point-of-binding). A later local cannot supply an earlier capture. [Lexical arithmetic settings](attributes.md#calls-lambdas-and-static-selection) remain attached to the body without adding a runtime capture.
+
 ## Plain functions and capturing lambdas
 
 ```text
