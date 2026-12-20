@@ -6,7 +6,31 @@ Astra is a programming language and compiler design for people and AI agents wor
 
 > **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment) and [three standalone experiments](experiments/README.md) run with Python 3.8 or later. The Astra examples are design sketches for a future toolchain.
 
-[Overview](#overview) · [AL](#al-source-language) · [ASIL](#asil-semantic-interface) · [AIR](#air-intermediate-representation) · [ASC](#asc-compiler) · [Reference](#reference-experiment) · [Experiments](experiments/README.md) · [Repository layout](#repository-layout) · [Contributing](#contributing)
+[Design philosophy](#design-philosophy) · [Overview](#overview) · [AL](#al-source-language) · [ASIL](#asil-semantic-interface) · [AIR](#air-intermediate-representation) · [ASC](#asc-compiler) · [Reference](#reference-experiment) · [Experiments](experiments/README.md) · [Repository layout](#repository-layout) · [Contributing](#contributing)
+
+## Design Philosophy
+
+*Designed for humans and AI to build together.*
+
+| Principle | What it means in APL |
+| --- | --- |
+| Readability | Give people and AI agents a compact view of a function's purpose, inputs and obligations before they inspect its implementation. |
+| Unambiguity | Keep token boundaries independent of symbol lookup. Spell out conversions, ownership transfers and exceptional arithmetic. |
+| Determinism | Give portable operations a defined meaning across targets. Expose target dependencies and permitted numerical variation in the contract. |
+| Type safety | Track what a value represents, where it may be used and who may read or change it. Make unchecked assumptions visible. |
+| Layered optimization | Write the algorithm once. Add a schedule or lower-level implementation only where it helps. |
+| Scalable verification | Scale proof effort from local checks to a machine model. Keep every mandatory guarantee at every budget. |
+| Engineering pragmatism | Weigh each feature against implementation, diagnostics, tooling and maintenance costs. Prefer one uniform rule over several special cases. |
+
+### Three guiding principles
+
+> **The language defines what is legal.**
+>
+> **The optimizer determines what is efficient.**
+>
+> **The verifier establishes what is proven.**
+
+For example, consider a load from a [bounded pointer](docs/language/pointers.md). AL requires the whole element to lie within a live, authorized region. ASC can move a check outside a loop when it covers every iteration. If that proof fails, keep the necessary check or reject an unmet proof requirement. A faster build cannot weaken the contract.
 
 ## Overview
 
@@ -70,6 +94,11 @@ These drafts separate current design choices from proposals and open questions. 
 | [Attributes](docs/language/attributes.md) | How do file defaults, declaration groups and lexical overrides compose? |
 | [Comments](docs/language/comments.md) | How do line comments and nested blocks interact? |
 | [Type system](docs/language/type-system.md) | What is a Boolean, and when does the width of an intermediate result matter? |
+| [Pointers](docs/language/pointers.md) | How do signed offsets, one-past cursors, casts and raw addresses affect a pointer's authority? |
+| [Ownership and initialization](docs/language/ownership.md) | Who releases storage, how long does a loan last and which elements are live? |
+| [Optional values](docs/language/optional.md) | How do absence, raw null, matching and ownership interact? |
+| [Heterogeneous memory](docs/language/memory-domains.md) | When can disjoint slices share a maintenance granule, and when can a device buffer be reused? |
+| [Memory verification](docs/compiler/memory-verification.md) | What do ASIL queries, AIR lowering and independent verification budgets preserve? |
 | [Integer types](docs/language/integer-types.md) | How do fixed widths, target-sized indices, storage layout and device capabilities interact? |
 | [Floating-point types](docs/language/floating-point.md) | Which format does a literal use, and when is a conversion a widening? |
 | [Arithmetic contracts](docs/language/arithmetic-contracts.md) | When can fusion, NaN handling or a reduction order change an observable result? |
@@ -413,6 +442,8 @@ There are two separate costs. ASC spends compilation time and memory on analysis
 | Extreme | Selected AIR regions, generated instructions, profiling evidence, and benchmark cases | Explore a bounded search space and measure candidates on available hardware |
 
 These modes are proposed policies. A developer could ask for a small context budget and an expensive offline tuning run, or request a detailed explanation while keeping compilation fast. Every mode obeys the same program contract.
+
+[Verification budgets](docs/compiler/memory-verification.md#verification-budgets) are independent of these modes. A quick development build may run checked code while a stronger proof is pending. Only verified properties can be reported as proved.
 
 For reproducible builds, a tuning run should record the device profile, input shapes, toolchain version, candidate set, chosen schedule, and benchmark method. A later build can reuse a validated schedule without repeating the search. If measurements are unavailable, the compiler should identify a selection as estimated.
 

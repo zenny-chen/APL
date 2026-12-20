@@ -86,7 +86,13 @@ These are separate questions. A value can have a known static type even when its
 | `let` | May depend on runtime input | No | No under the initial proposal |
 | `var` | May depend on runtime input | Yes | No under the initial proposal |
 
-The table describes ordinary local bindings. [File-scope objects](scope-and-visibility.md#global-initialization) require a compile-time initializer even for `var`. This does not turn the object into a `define` constant. Whether an immutable binding permits mutation through a reference is a separate question for the memory model. A compiler may fold a particular `let` without making its use in a constant-only position legal.
+The table describes ordinary local bindings. [File-scope objects](scope-and-visibility.md#global-initialization) require a compile-time initializer even for `var`. This does not turn the object into a `define` constant. A `let` binding fixes the pointer value. [Its access mode](pointers.md#construction-and-access) determines whether a store through it is permitted. A compiler may fold a particular `let` without making its use in a constant-only position legal.
+
+## Resources and optional values
+
+A [resource owner](ownership.md) manages storage. A [bounded pointer](pointers.md) borrows access. A raw pointer requires explicit unsafe access. The element type, access permissions and [address space](memory-domains.md) constrain each layer of a nested pointer.
+
+[`T?`](optional.md) expands to `Optional<T>`. A missing value, a null raw pointer and an uninitialized slot are distinct. Wrapping a resource preserves its copying and lifetime constraints.
 
 ## Text types
 

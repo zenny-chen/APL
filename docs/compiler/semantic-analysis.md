@@ -65,6 +65,8 @@ Intern identical resolved arithmetic contracts by content. One candidate assigns
 
 A binary form can encode a function or basic-block default plus instruction overrides. On decode, each operation must recover its exact effective contract. When moving a division, splitting a block or inlining a callee, preserve that resolved contract even if the destination block has another default. Remap local indices when linking. Compare normalized content across snapshots, since table numbering can change.
 
+For storage origins, ASIL loan summaries, target-specific alias facts and background proof invalidation, see [Pointer semantics and verification](memory-verification.md).
+
 ## Configuration and reuse
 
 Possible ASC options include `--fp-model=strict`, `--fp-model=balanced`, `--fp-model=fast`, `--fp-contract=allow` and individual rounding, subnormal, NaN and exception defaults. These are interface sketches. Source overrides follow [lexical precedence](../language/attributes.md#inheritance-and-precedence). Optimization level alone cannot alter an explicit guarantee.

@@ -40,6 +40,8 @@ for i in 0..<input.count() {
 
 An invocation's `-> unit` describes its normal result. It does not signal that the entire dispatch has finished. A host must observe completion before reading the output. An asynchronous implementation must keep buffers valid until completion. The eventual memory model will define how that ordering is expressed.
 
+See [asynchronous leases](memory-domains.md#asynchronous-leases) for release and visibility rules. [Disjoint slices](ownership.md#reborrowing-and-splitting) can still share a maintenance granule.
+
 ## Mapping and tail lanes
 
 For N = 10, the following schedules must agree on the ten outputs.

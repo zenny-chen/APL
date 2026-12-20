@@ -80,6 +80,8 @@ For a standalone integer object, `bytewidth(T) >= ceil(bitwidth(T) / 8)`. The ta
 
 A familiar ABI example is the 80-bit x87 extended format. A 12-byte object on i386 and a 16-byte object on AMD64 can carry the same 80-bit encoding. These examples describe System V layouts and make no commitment to an AL extended floating-point type.
 
+[Observable padding](ownership.md#observable-padding) is zero for initialized native values. [Element offsets](pointers.md#position-and-bounds) use the storage stride. Safety calculations must not wrap.
+
 ## Target queries
 
 `target.supports_uint(N)` and its signed counterpart `target.supports_int(N)` ask whether a width is available to AL. For a valid positive width, the query returns a compile-time `bool` even when the answer is false. It does not instantiate the type. Query a native operation only after establishing that its operand types exist.
@@ -107,5 +109,5 @@ A native operation query such as `target.supports_native_mul(T)` or `target.supp
 
 - Decide whether every profile must support 128-bit integers and whether to add short names and literal suffixes for them.
 - Specify the limits on parameterized widths and the exact result types of layout queries.
-- Define the size width for targets with multiple address spaces, together with pointer conversions and differences.
+- Specify representable span limits across address spaces for checked [pointer differences](pointers.md#provenance-and-comparisons).
 - Specify how backends classify native operations, including the result width and overflow policy of multiplication.

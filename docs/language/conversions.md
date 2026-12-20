@@ -111,6 +111,8 @@ Assume `x: i32` and a runtime value `n: u32`. Each row is independent.
 
 `bitcast<T>(x)` reinterprets a logical bit pattern without arithmetic, rounding or saturation. The source and destination must have equal logical widths and specified bit representations. A valid cast preserves every logical bit. It neither observes nor supplies object padding. Equal storage sizes alone are insufficient.
 
+A bitcast cannot create [pointer provenance](pointers.md#provenance-and-comparisons), ownership rights or a valid optional from arbitrary storage. Use a checked element cast or [address-space conversion](memory-domains.md#address-space-conversion) for a pointer view.
+
 **Initial scope.** Admit scalar pairs for which every possible input pattern is valid in the destination. Exclude pointers, aggregates and types with unspecified or restricted representations until their rules are defined. A padded `UInt<24>` occupying four bytes cannot be bitcast to `u32`.
 
 For an IEEE 754 binary32 `f32`, the following operations preserve the sign of zero and the payload of a NaN across a round trip with no intervening floating-point arithmetic.

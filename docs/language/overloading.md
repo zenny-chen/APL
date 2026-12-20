@@ -4,6 +4,8 @@
 
 **Design direction.** AL resolves ordinary overloads at compile time by exact lookup. A caller supplies a name and an ordered list of argument types. The selected declaration supplies the result type. ASC searches the [complete active function set](scope-and-visibility.md#forward-references) for the scope. It uses no implicit conversion, candidate ranking or inference from later uses of a result.
 
+[`T?`](optional.md#construction-and-absence) and `Optional<T>` share one overload key. T and `Optional<T>` remain distinct. A call cannot implicitly wrap a payload or select an overload to infer the missing type of bare `none`.
+
 ## What distinguishes declarations
 
 Consider a declaration in scope `S1`.

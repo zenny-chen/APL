@@ -144,6 +144,17 @@ This rule describes expression results. It does not define implicit conversions 
 
 ## Representation and effects
 
-**Layout proposal.** Model `unit` as a zero-sized type with one-byte alignment in the native layout. A backend can omit its result register and storage when unobservable. Object identity, addresses, array stride and foreign ABI mappings require separate decisions. The [ABI lowering rules](../compiler/calling-conventions.md#preserving-source-semantics) preserve the distinction between `run()` and `run(unit)` after argument storage disappears. A zero-sized object can still have a value. No object can contain a valid value of type `never`.
+**Design direction.** `bitwidth(unit)` and `bytewidth(unit)` are zero. A `unit` binding has no address. One-byte native alignment is a layout proposal. Foreign mappings remain open. A backend may omit the result register.
+
+```text
+let obj: unit = unit
+let bad = obj.as_ptr()               # Error. No addressable object.
+let opaque: rawptr<unit> = null      # Valid opaque raw address
+let present: unit? = some(unit)      # Distinct from none
+```
+
+[Typed pointers and element containers](pointers.md#construction-and-access) require a positive stride. Reject `Array<unit, N>` and `ptr<unit>`. Use `offset_bytes` on a valid [opaque raw address](pointers.md#raw-addresses-and-foreign-storage). [Optional](optional.md) can distinguish two states even when the payload occupies zero bytes.
+
+The [ABI lowering rules](../compiler/calling-conventions.md#preserving-source-semantics) preserve the distinction between `run()` and `run(unit)` after argument storage disappears. A zero-sized object can still have a value. No object can contain a valid value of type `never`.
 
 AIR should preserve the normal successors and effects of each call. A unit-valued write or barrier can require an instruction even when it needs no result register. A call returning `never` has no normal successor, so a value merge needs no incoming operand from that path. Preserve the call's effects and any separately modeled exceptional control flow.

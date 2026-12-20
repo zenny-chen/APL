@@ -46,7 +46,7 @@ mode         = "copy" | "ref", [ "mut" ] | "move" ;
 | `ref mut x` | Update the original through a mutable reference | Mutation is permitted and conflicting access is excluded |
 | `move x` | Transfer ownership into the environment | The move is legal and later uses respect ownership |
 
-The design reserves all four modes. The full rules for copying, borrowing, moves, lifetimes and escape analysis remain open. A copy of a reference-bearing value does not imply a deep copy of its referents.
+The design reserves all four modes. Apply the [ownership and escape rules](ownership.md#lifetimes-and-escape) to each captured binding. An escaping closure cannot extend a loan through a copied pointer. A copy of a reference-bearing value does not imply a deep copy of its referents.
 
 ```text
 let threshold = read_threshold()
