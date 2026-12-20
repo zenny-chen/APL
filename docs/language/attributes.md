@@ -131,6 +131,9 @@ ASC checks the target kind, argument types, required constant values, inheritanc
 | `@comptime` | Evaluation | Function or static conditional | No |
 | `@unroll` | Hint | Loop | No |
 | `@intrinsic` | Declaration | Function | No |
+| `@noescape`, `@borrows` | [Loan contracts](ownership.md#lifetimes-and-escape) | Function and named parameters | No |
+| `@may_alias`, `@noalias` | [Access relationships](memory-domains.md#address-space-alias-matrix) | Function and named regions | No |
+| `@verify` | [Proposed proof requirement](../compiler/memory-verification.md#verification-budgets) | Function | No |
 
 The hint, diagnostic and intrinsic spellings are proposals. Further possibilities include `@vectorize`, optimization goals, `@comptime for` and compile-time assertions. An unknown or malformed semantic attribute must never be treated as an ignorable hint.
 

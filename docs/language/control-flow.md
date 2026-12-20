@@ -90,6 +90,10 @@ Assume `x: i32`, `b: bool`, and `ready()` returns `bool`.
 | `if (let ok = ready()) { }` | Error even though the initializer is Boolean. |
 | `if (let a = x; a) { }` | Error. The final expression is an integer. |
 
+## Optional values
+
+Use `if (let x = lookup(); x.is_some())` to test an optional with a separate Boolean expression. Use [`match`](optional.md#matching-and-defaults) for exhaustive payload binding. An optional alone never supplies a condition.
+
 ## Per-invocation control flow
 
 In an [SPMD entry](spmd.md), an ordinary conditional selects a path per invocation. Reaching a workgroup barrier from only a subset of required participants can invalidate a schedule. See [divergence and synchronization](spmd.md#divergence-and-synchronization).
@@ -102,4 +106,4 @@ A call through [`fn(u32) -> never`](unit-and-never.md#indirect-calls) terminates
 
 - Should the binding position accept a tuple pattern or several declarations?
 - How should a header spell [explicit shadowing](scope-and-visibility.md#explicit-shadowing) of an eligible outer object?
-- Should a future pattern match have a dedicated `if let` or `while let` form? Pattern success would be a separate test with its own binding rules.
+- How should more general pattern forms extend the initial optional `match` arms?

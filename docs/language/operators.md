@@ -4,6 +4,10 @@
 
 **Design direction.** AL gives built-in operators fixed meanings and excludes user-defined operator overloading. Once the operand types are known, ASC can record the resolved operation without searching for a user-defined operator body. The examples cover scalar Booleans and fixed-width integers.
 
+## Optional default and pointer operations
+
+[`a ?? b`](optional.md#matching-and-defaults) evaluates the optional once and evaluates b only on absence. `?` in a type is a suffix. AL has no postfix `!` for unwrapping. [Pointer comparisons](pointers.md#provenance-and-comparisons) use compatible locations. Use `offset`, `distance_to` and `byte_distance_to` for pointer arithmetic.
+
 ## Logical and bitwise operators
 
 Logical negation requires a [scalar Boolean](type-system.md#boolean-type). The working binary operator rules below keep integer masks distinct from Boolean conditions.

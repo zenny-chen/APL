@@ -34,6 +34,7 @@ Scan a [validated UTF-8 snapshot](../compiler/source-encoding.md). Use ASCII for
 | Shift | `</`, `/>` | Form one shift token when adjacent |
 | Header separator | `;` | Separate a [header binding](control-flow.md#header-syntax) from its test |
 | Logical and bitwise | `!`, `!=`, `&&`, `&` | Recognize adjacent multi-character spellings before their prefixes |
+| Optional and matching | `T?`, `a ?? b`, `some(v) => v` | Recognize `?`, `??` and `=>` as distinct tokens |
 | Function result | `fn(i32) -> bool` | Recognize the adjacent `->` as one token |
 | Capture list | `fn[copy x]` | Keep the brackets separate from the words |
 | Attribute | `@comptime` | Emit `@` followed by the word `comptime` |
@@ -53,6 +54,9 @@ In code, adjacent `>=` and `<=` always form single comparison tokens. To close a
 
 | Input | Significant tokens | Interpretation |
 | --- | --- | --- |
+| `i32??` | `i32 ??` | Reject in a type position. Use [explicit nesting](optional.md#matching-and-defaults). |
+| `Optional<i32?>` | `Optional < i32 ? >` | An optional containing an optional |
+| `a??b` | `a ?? b` | Short-circuit default |
 | `a>=b` | `a >= b` | Greater than or equal |
 | `a<=b` | `a <= b` | Less than or equal |
 | `Value<a>=b` | `Value < a >= b` | No separate generic closer and assignment |
