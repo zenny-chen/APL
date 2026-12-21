@@ -2,7 +2,7 @@
 
 [Pointers](pointers.md) · [Ownership](ownership.md) · [SPMD](spmd.md) · [Compiler checks](../compiler/memory-verification.md)
 
-**Design direction.** AL can express a computation over borrowed data and leave placement and transfers to a runtime. A lower-level schedule can take responsibility for mapping, cache maintenance and completion. Both paths must satisfy the same access and lifetime contract. This note does not specify atomic orders, atomic APIs or a complete concurrency model.
+**Design direction.** AL can express a computation over borrowed data and leave placement and transfers to a runtime. A lower-level schedule can take responsibility for mapping, cache maintenance and completion. Both paths must satisfy the same access and lifetime contract. See [atomic operations](atomic-operations.md), [ordering and scopes](memory-ordering.md) and [cross-device synchronization](synchronization.md#cross-device-synchronization) for the corresponding concurrency rules.
 
 ## Target and resource descriptions
 
@@ -12,6 +12,7 @@
 | Which bytes back this view? | Resource identity, mapping and offsets | Two virtual addresses into one allocation |
 | Where are writes available? | Memory domain and transfer rules | Host and device domains |
 | Which accesses are coherent? | Target paths and selected resource properties | A host-coherent mapping |
+| Can both participants operate atomically on this unit? | Common atomicity domain, operation and resource capabilities | A peer mapping permitting reads but lacking a shared RMW path |
 | Who can observe an update and in what order? | Visibility scope, ordering and synchronization | Device write followed by a host read |
 
 The target description records address widths, alignment and access-width constraints, conversion support, possible aliasing, coherence relationships, visibility, ordering and synchronization capabilities. The resource description records the actual allocation, size, alignment, permitted mappings, cache policy, visibility and maintenance granularity. Query dynamic properties from the device and allocator. A target that supports a feature need not provide it on every allocation.

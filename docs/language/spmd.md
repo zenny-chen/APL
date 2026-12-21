@@ -38,7 +38,7 @@ for i in 0..<input.count() {
 }
 ```
 
-An invocation's `-> unit` describes its normal result. It does not signal that the entire dispatch has finished. A host must observe completion before reading the output. An asynchronous implementation must keep buffers valid until completion. The eventual memory model will define how that ordering is expressed.
+An invocation's `-> unit` describes its normal result. It does not signal that the entire dispatch has finished. A host must observe completion before reading the output. An asynchronous implementation must keep buffers valid until completion. The [synchronization draft](synchronization.md#cross-device-synchronization) describes the required completion dependency.
 
 See [asynchronous leases](memory-domains.md#asynchronous-leases) for release and visibility rules. [Disjoint slices](ownership.md#reborrowing-and-splitting) can still share a maintenance granule.
 
@@ -61,13 +61,13 @@ The last two CPU SIMD lanes and the six padded GPU lanes must cause no out-of-do
 
 A scalar `bool` may vary by invocation. A CPU backend can execute branches under masks. A GPU may use native divergent control flow. In either case, inactive lanes must not produce the suppressed path's observable effects. A compiler may use uniform storage for a value only when it proves uniformity over the relevant domain.
 
-Keep scalar bit reduction, subgroup voting and workgroup reduction distinct. A branch's active mask alone does not define a workgroup barrier's participants. The initial portable subset can require every participating work-item to reach the same dynamic barrier instance in the same order. Reject unsupported non-uniform uses with a diagnostic.
+Keep scalar bit reduction, subgroup voting and workgroup reduction distinct. A branch's active mask alone does not define a workgroup barrier's participants. The initial portable subset requires every participating work-item to reach the same dynamic barrier instance in the same order. Reject unsupported non-uniform uses with a diagnostic.
 
 ```text
 # Unsafe if the workgroup requires participation from every physical work-item.
 if (i < n) {
     stage(i)
-    workgroup.barrier()
+    barrier()
 }
 ```
 
@@ -77,13 +77,13 @@ For a padded group, guard the data operation and keep the barrier reachable for 
 if (i < n) {
     stage(i)
 }
-workgroup.barrier()
+barrier()
 if (i < n) {
     consume_own_slot(i)
 }
 ```
 
-These fragments illustrate scheduling constraints. A group-aware program must specify its grouping and participation requirements before ASC can change group shape. A scalar loop over whole invocations is insufficient for a barrier-dependent program. It may require phase splitting, preserved per-invocation state and shared memory, or rejection on that target.
+Here `barrier()` is an execution rendezvous. For communication through shared storage, use a [barrier with memory semantics](synchronization.md#fences-and-barriers). A group-aware program must specify its grouping and participation requirements before ASC can change group shape. A scalar loop over whole invocations is insufficient for a barrier-dependent program. It may require phase splitting, preserved per-invocation state and shared memory, or rejection on that target.
 
 ## What the toolchain preserves
 
@@ -101,4 +101,5 @@ A JIT and an ahead-of-time compiler must agree on the program contract. A device
 - Run the scale example with widths 1, 4, 8 and 32 at sizes 0, 1, width minus one, width, width plus one and 10. Compare every write with the scalar reference and check every load address.
 - Give alternating invocations opposite Boolean conditions. Verify that each invocation performs only its selected effect.
 - Use a partial final group to distinguish a guarded data operation from a divergent barrier. Check that collective rewrites preserve the same dynamic participants.
-- Define multidimensional indexing, index overflow, dispatch completion, atomics, address spaces, subgroup width guarantees, group memory visibility and the treatment of overlapping slices before expanding the portable subset.
+- Refine multidimensional indexing, index overflow, subgroup width guarantees and overlapping slices alongside [atomic access rules](access-modes.md).
+- Distinguish [target capability, kernel requirement and dispatch guarantee](synchronization.md#three-levels-for-future-gpu-and-npu-lowering) before specifying detailed GPU or NPU lowering.

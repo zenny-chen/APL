@@ -67,6 +67,8 @@ A binary form can encode a function or basic-block default plus instruction over
 
 For storage origins, ASIL loan summaries, target-specific alias facts and background proof invalidation, see [Pointer semantics and verification](memory-verification.md).
 
+The [Atomic Contract Table](atomic-lowering.md#asil-and-the-atomic-contract-table) follows the same interning principle. Preserve effective ordering, scope and effect fields. Keep per-use evidence in [optimization reports](atomic-optimization.md#semantic-queries-and-reports).
+
 ## Configuration and reuse
 
 Possible ASC options include `--fp-model=strict`, `--fp-model=balanced`, `--fp-model=fast`, `--fp-contract=allow` and individual rounding, subnormal, NaN and exception defaults. These are interface sketches. Source overrides follow [lexical precedence](../language/attributes.md#inheritance-and-precedence). Optimization level alone cannot alter an explicit guarantee.

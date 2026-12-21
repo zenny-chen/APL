@@ -98,6 +98,8 @@ AIR should preserve storage origin, intervals, loans, address paths and effects 
 
 ASC can share dynamic bounds or eliminate statically redundant fields internally. An array element, stored pointer, exposed structure or published call interface must obey the selected target layout and [ABI](calling-conventions.md). Neither a universal three-word pointer nor a universal one-word pointer follows from the semantic model.
 
+For atomic operations, [optimization and evidence](atomic-optimization.md) also cover the original modification order, synchronization, external observers, volatile transactions and progress guarantees. Range disjointness is only one part of the proof.
+
 ## Verification budgets
 
 Verification effort and optimization level are independent. The following grades are proposed work budgets. They describe intended coverage. An actual claim needs recorded evidence for a specific property and build.

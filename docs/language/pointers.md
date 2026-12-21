@@ -102,6 +102,8 @@ A proposed `as_readonly()` delegates only read access from a readable loan. Ther
 
 A typed access checks the complete footprint, effective address alignment, lifetime, initialization appropriate to the operation, representation, permissions, address space and outstanding loans. A proposed `load_unaligned<U>()` or `store_unaligned<U>(value)` relaxes alignment alone. A backend can lower an ordinary unaligned access to byte operations only when that preserves its semantics, including byte order and permitted access widths. Do not silently split device-register accesses. A proposed `is_aligned(n)` tests the effective address. Bounds alone cannot answer a general `can_load()` or `can_store()` query. Those queries would also require the relevant validity, permissions and initialization information. An arbitrary byte step must not create an invalid typed cursor. Use a byte view or raw byte addressing.
 
+[Access Constraint Monotonicity](access-modes.md#access-constraint-monotonicity) also applies to a cast, including a width change. Preserve atomic and volatile obligations. Recheck [atomic alignment](../compiler/atomic-lowering.md#alignment-and-granularity) and suspend incompatible loans over the affected bytes.
+
 ## Provenance and comparisons
 
 Track the originating storage through offsets, subviews, casts, calls and captures. Different allocations can reuse an address. An address at the end of one range can numerically equal the start of another. Neither fact transfers a borrow.
