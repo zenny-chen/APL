@@ -30,7 +30,7 @@ pub fn depth(x: f32, y: f32) -> f32 {
 }
 ```
 
-The source file supplies an implicit outer scope. At most one `@file(...)` may appear before `module`. Omission inherits the build defaults. Its fields affect this file alone, including applicable declarations later in the file. Other files in the same module and imported modules retain their own settings.
+The source file supplies an implicit outer scope. At most one `@file(...)` may appear before `module`. Omission inherits any applicable build defaults. [Atomic orders](memory-ordering.md#lexical-atomic-contracts) require a source argument or explicit lexical setting. The file header affects this file alone, including applicable declarations later in the file. Other files in the same module and imported modules retain their own settings.
 
 A file header may use built-in attributes and predefined descriptors already visible in the compilation environment. Later declarations and ordinary imports cannot supply header values. An imported descriptor becomes available for subsequent uses after import. There is no forward declaration of a descriptor.
 
@@ -125,6 +125,11 @@ ASC checks the target kind, argument types, required constant values, inheritanc
 | --- | --- | --- | --- |
 | `@file` | File header | Source file | Its contents can inherit |
 | `@arithmetic` | Semantics | File, declaration group, function, executable block | Yes |
+| `@atomic_order`, atomic descriptors | [Order and scope fields](memory-ordering.md#lexical-atomic-contracts) | File, declaration group, function, executable block | Yes, field by field |
+| `@seqcode` | [Statement and region boundaries](memory-ordering.md#compiler-ordering) | Executable block | Constrains the region |
+| `@critical` | [Exclusion and cleanup](volatile-and-mmio.md#critical-sections) | Executable block | Guards the dynamic extent |
+| `@requires_lock_free` | [Implementation requirement](../compiler/atomic-lowering.md#implementation-strategies) | Function | Check reachable operations |
+| `@requires_progress` | [Proposed scheduling requirement](synchronization.md#three-levels-for-future-gpu-and-npu-lowering) | Kernel | Check at dispatch |
 | `@optimize` | Hint | File, group, function, block | Yes |
 | `@diagnostic` | Diagnostic policy | File, group, function, block | Yes |
 | `@shadow` | Binding | Individual local `let` or `var` | No |

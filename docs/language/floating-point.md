@@ -99,6 +99,10 @@ The bit pattern `0x38` means 1.0 in E4M3FN and 0.5 in E4M3FNUZ. The pattern `0x8
 
 For 32 packed FP4 elements the payload occupies 16 bytes. Adding one shared 8-bit scale gives 17 bytes before alignment or framing. See the [OCP Microscaling Formats specification](https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf).
 
+## Atomic operations
+
+[Atomic `f32` and `f64`](atomic-operations.md#floating-point-atomics) require per-operation support. CAS compares representation bits. Arithmetic RMWs must meet the effective contract. With strict binary32 addition, the three contributions 16777216, 1 and −16777216 can sum to either zero or one in different serializations. Even `seq_cst` does not choose a repeatable arrival order.
+
 ## Format and target queries
 
 **Proposed interfaces.** Query the format separately from the implementation.

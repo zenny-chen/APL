@@ -99,6 +99,13 @@ These drafts separate current design choices from proposals and open questions. 
 | [Optional values](docs/language/optional.md) | How do absence, raw null, matching and ownership interact? |
 | [Heterogeneous memory](docs/language/memory-domains.md) | When can disjoint slices share a maintenance granule, and when can a device buffer be reused? |
 | [Memory verification](docs/compiler/memory-verification.md) | What do ASIL queries, AIR lowering and independent verification budgets preserve? |
+| [Atomic objects and operations](docs/language/atomic-operations.md) | What does a CAS return, and why can two sequentially consistent floating sums differ? |
+| [Memory ordering and scopes](docs/language/memory-ordering.md) | Which explicit or inherited orders are legal, and when does a consumer see published data? |
+| [Access Constraint Monotonicity](docs/language/access-modes.md#access-constraint-monotonicity) | Can a narrow atomic reborrow suspend just part of a visibility buffer? |
+| [Synchronization and progress](docs/language/synchronization.md) | Who must reach a barrier, and can a producer run while consumers wait? |
+| [Volatile access, MMIO and critical sections](docs/language/volatile-and-mmio.md) | How many bus transactions are permitted, and which interrupt state must be restored? |
+| [Atomic capabilities and lowering](docs/compiler/atomic-lowering.md) | How do native support, lock freedom, mapping and silicon errata affect instruction selection? |
+| [Verifying atomic optimizations](docs/compiler/atomic-optimization.md) | What evidence permits ASC to remove, narrow, aggregate or specialize an atomic operation? |
 | [Integer types](docs/language/integer-types.md) | How do fixed widths, target-sized indices, storage layout and device capabilities interact? |
 | [Floating-point types](docs/language/floating-point.md) | Which format does a literal use, and when is a conversion a widening? |
 | [Arithmetic contracts](docs/language/arithmetic-contracts.md) | When can fusion, NaN handling or a reduction order change an observable result? |

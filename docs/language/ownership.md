@@ -87,6 +87,8 @@ For this example the cursor starts at the lower end. A checked split at element 
 
 Independent element regions permit disjoint writes. Sending a view to another worker also requires legal transfer, lifetimes and synchronization. Check [cache maintenance regions](memory-domains.md#maintenance-granularity) separately. Neither copying an address nor annotating two pointers as possibly overlapping permits a data race.
 
+[Atomic borrowing](access-modes.md#atomic-borrows) permits compatible concurrent operations on a shared atomic unit. Changing unit width suspends conflicting access over the affected byte interval. A device lease can keep the child active after the creating scope ends.
+
 ## Allocation, access and initialization
 
 A capacity of 1024 with three live elements presents three distinct facts.

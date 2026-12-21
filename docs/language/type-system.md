@@ -94,6 +94,10 @@ A [resource owner](ownership.md) manages storage. A [bounded pointer](pointers.m
 
 [`T?`](optional.md) expands to `Optional<T>`. A missing value, a null raw pointer and an uninitialized slot are distinct. Wrapping a resource preserves its copying and lifetime constraints.
 
+## Objects with constrained access
+
+[`Atomic<T>`](atomic-operations.md) and [`Volatile<T>`](volatile-and-mmio.md) establish distinct requirements. Use [pointer access modes](access-modes.md) for a temporary view or the combined `ptr<T, atomic_volatile>`. Nested wrappers are rejected. A read-modify-write needs both read and write permission.
+
 ## Text types
 
 [`char`](text.md#types-and-invariants) holds one Unicode scalar. `char8` and `char16` each hold one code unit. All three are distinct from integer types. The immutable types `str` and `str16` preserve their encoding across calls and overload resolution. Explicit transcoding changes the encoding. Rebinding a `var` does not mutate a string.

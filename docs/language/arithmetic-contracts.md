@@ -140,6 +140,8 @@ Two finite binary16 inputs need at most 22 significant product bits. Their small
 2. **Expression reproducibility.** Fix operation order, intermediate formats, fusion and exceptional behavior. The FMA example shows why individually correct operations can disagree.
 3. **Algorithm reproducibility.** Also constrain reductions, tiling and parallel combination order where observable. A per-operation bound cannot guarantee a half-ULP bound for a complete algorithm.
 
+Apply the same requirements to [floating arithmetic RMWs](atomic-operations.md#floating-point-atomics). Check retries for observable effects and native instructions for space-dependent subnormal handling. A reproducible reduction needs an algorithmic guarantee beyond atomic ordering.
+
 ## Performance profiles under review
 
 `strict` is the baseline. A performance profile may allow contraction. A more permissive profile may separately authorize reassociation, approximate reciprocals, flushing, native NaN behavior or ignoring zero signs. None of those permissions follows from another. The exact `balanced` and `fast` bundles, flag names and math library bounds remain proposals. See [compiler configuration](../compiler/semantic-analysis.md#configuration-and-reuse).
