@@ -62,7 +62,7 @@ For `let x: Value<Value<i32>>=b`, only the final `>=` needs repair. For `if (a>=
 ## Explaining static conditions
 
 ```text
-@comptime if (ready()) {
+@if_enabled(ready()) {
     submit_device(packet)
 }
 ```
@@ -72,16 +72,40 @@ Assume `ready()` reads a device register and returns `bool`. The type is correct
 ```text
 error: this static condition requires a compile-time value
   |
-1 | @comptime if (ready()) {
-  |               ^^^^^^^
+1 | @if_enabled(ready()) {
+  |             ^^^^^^^
 note: ready() reads a device register at runtime
 help: use an ordinary 'if' for a runtime decision, or use a
       build-time Boolean to select a device implementation
 ```
 
-ASC should preserve the dependency trace from the required expression to the first runtime input. A related source range can point to the register read. Removing `@comptime` changes the program's obligations, so the two suggestions require a design choice.
+ASC should preserve the dependency trace from the required expression to the first runtime input. A related source range can point to the register read. Replacing `@if_enabled` with `if` changes the program's obligations, so the two suggestions require a design choice.
 
 A syntax error inside an inactive branch still belongs in the build diagnostics. An unresolved name there does not. An IDE may check another configuration separately and label its findings with the configuration that activated the code.
+
+## Control targets and evaluation failures
+
+```text
+while (pending()) {
+    switch (opcode) {
+        case 0u32 => {
+            process()
+            break
+        }
+        default => { retry() }
+    }
+}
+```
+
+```text
+warning: 'break' exits the enclosing while loop
+note: switch arms finish automatically
+help: remove 'break' to resume after the switch
+```
+
+Point to the actual loop header, even across nested switches. An IDE can highlight the resolved target and the [cleanup path](../language/defer.md#cleanup-order) when the cursor rests on a transfer. With no enclosing loop this is an error. A labeled transfer to a sibling, a duplicate active label or a `continue` to a plain block is also an error. Show the competing or invalid target where possible.
+
+For required evaluation, identify the request site, the dependency or failing precondition and the evaluator call chain. Distinguish a runtime input from a mutable evaluator local in a static test. For the latter, suggest an ordinary `if` inside the evaluation. For [resource limits](loop-expansion.md#resource-limits), show the budget, consumption, nested source locations and whether a smaller factor would preserve legality. Never suggest partial expansion for a required constant index.
 
 ## Analysis roadmap
 

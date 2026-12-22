@@ -63,14 +63,15 @@ Assume `write_register` returns `unit` and performs an observable write. On norm
 | `let f: unit = false` | Error. A Boolean cannot supply the unit value. |
 | `status = 0u32` | Error. Assignment requires a compatible value. |
 
-A [static conditional](compile-time-evaluation.md#selecting-a-block-expression) can use `unit` for a configuration that has no work to perform.
+A [configuration guard](compile-time-evaluation.md#static-conditional-compilation) can omit a runtime side effect while preserving the function's `unit` result.
 
 ```text
 define ENABLE_DEBUG = false
-let initialized: unit = @comptime if (ENABLE_DEBUG) {
-    initialize_debugger()
-    unit
-} else {
+
+fn setup() -> unit {
+    @if_enabled(ENABLE_DEBUG) {
+        initialize_debugger()
+    }
     unit
 }
 ```
@@ -129,7 +130,7 @@ let index: u32 = if (valid) {
 }
 ```
 
-Assume `get_index` returns `u32` and `panic` returns `never`. Only the first branch reaches the continuation. A [static conditional](compile-time-evaluation.md#static-conditional-compilation) checks only its selected result, so the inactive branch never enters this calculation.
+Assume `get_index` returns `u32` and `panic` returns `never`. Only the first branch reaches the continuation. Apply the same join to a `switch` expression and to both arms of a `@comptime if` expression. [`@if_enabled`](compile-time-evaluation.md#static-conditional-compilation) selects declarations or statements and has no result type to join.
 
 | Left | Right | Join |
 | --- | --- | --- |

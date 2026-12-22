@@ -17,12 +17,18 @@ Keep a source position, lexical scope ID and active configuration with each look
 ## Front-end sequence
 
 1. Build the syntax tree and index declaration headers, body ranges and lexical parents. Preserve inactive syntax for diagnostics.
-2. Resolve imports, ordered bindings and attribute descriptors as they become available. Evaluate reached static conditions. Only active declarations participate in the semantic view. Process earlier compile-time function bodies on demand when an initializer requires them.
+2. Resolve imports, ordered bindings and attribute descriptors as they become available. Evaluate reached [`@if_enabled` tests](../language/compile-time-evaluation.md#selection-rules) in source order. Merge active file groups into the enclosing scope. Only active declarations participate in the semantic view. Process earlier compile-time function bodies on demand when an initializer requires them.
 3. Resolve active signatures, canonical types, contracts and exact overload keys. Reject duplicates across transparent declaration groups. Keep position-sensitive visibility for object references inside each body.
-4. Check ordinary bodies against the resolved interfaces. Independent bodies can run in parallel. Track actual dependencies on constants, captures, contracts, specializations and targets.
+4. Check ordinary bodies against the resolved interfaces. Check both arms of `@comptime if` and evaluate the chosen path. Every call to an `@comptime fn` needs its body and inputs when required. Bind [forced static indices](loop-expansion.md#constant-indices) before checking dependent operations. Independent bodies can run in parallel. Track actual dependencies on constants, captures, contracts, specializations and targets.
 5. Publish a consistent ASIL snapshot and lower checked operations to AIR. Later interprocedural passes can group mutually recursive functions by strongly connected component.
 
 These stages can interleave. A later discovery cannot repair an earlier unavailable value. On a cycle in required evaluation, report the dependency path and the originating requirement. Ordinary mutual recursion alone is legal.
+
+## Control-flow analysis
+
+Resolve each transfer within its callable. Record the target construct, destination (exit, test, update or advance) and the scopes crossed. A switch does not push a loop target. Track the activation of each [cleanup](../language/defer.md#cleanup-order) on the path that registered it. Preserve a return value before walking cleanup edges. Use the same rules for compile-time execution, AIR generation and [IDE navigation](diagnostics.md#control-targets-and-evaluation-failures).
+
+For an integer switch, a checker can represent individual cases and ranges as intervals of the subject type. Sort the bounds, reject overlap and test for uncovered values without enumerating the domain. Use a widened endpoint or an explicit inclusive flag at the maximal value. Make overload, ownership and branch result checks independent of any later choice of a jump table or a sequence of comparisons.
 
 ## Attribute validation
 
@@ -85,3 +91,16 @@ Consider changing a file's `contract_fma` from `allow` to `off`.
 | IDE view showing where an unchanged value came from | Refresh any stale provenance independently of code reuse |
 
 Include target features, actual inputs, selected overloads and relevant compiler options in the dependency model. A compilation unit or link step may still need rebuilding. The existing ASIL experiment models view invalidation only. Function-level reuse and contract-table compression remain implementation proposals.
+
+### Inactive edits and configuration changes
+
+In the [`submit_impl` example](../language/compile-time-evaluation.md#file-scope-and-forward-calls), consider a device build with `USE_DEVICE_QUEUE` true. Distinguish the syntax snapshot visible to the editor from the active semantic inputs.
+
+| Edit | Expected work |
+| --- | --- |
+| Edit only a syntactically valid host body | Recheck affected syntax and refresh source maps. With identical active facts and dependencies, reuse type and ownership checks, proofs, optimized AIR and target code. |
+| Leave a delimiter unclosed in that host body | Report a syntax error even for the device build. |
+| Change the flag or a target fact used by a reached test | Repeat selection. Rebuild affected imports, overload sets, contracts, captures and dependencies, including those of earlier callers. |
+| Edit an active body without changing its signature | Recheck that body and dependents that used it for evaluation, proof or inlining. Signature-only users can retain their result if all other inputs match. |
+
+Track the reached tests and their dependencies even when no arm is enabled. An inactive body supplies no semantic dependencies for that build. Other configurations may depend on it. Include target identity, actual semantic inputs and compiler policy in reuse decisions. Keep diagnostics and debug locations current even when machine code is reused.

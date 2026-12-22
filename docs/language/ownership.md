@@ -21,7 +21,7 @@ let target = move(source)
 let bad = source.length()       # Error. Ownership moved to target.
 ```
 
-Examples using this constructor assume eight initialized elements. Allocation failure policy and the concrete library API remain open. On normal scope exit the current owner releases its remaining resources exactly once. Returning or moving ownership removes that obligation from the old binding. Exception cleanup paths need a separate unwinding design.
+Examples using this constructor assume eight initialized elements. Allocation failure policy and the concrete library API remain open. On normal scope exit the current owner releases its remaining resources exactly once. Interleave destruction and [deferred actions](defer.md#cleanup-order) in reverse registration order. Returning or moving ownership removes that obligation from the old binding. Exception cleanup paths need a separate unwinding design.
 
 `Shared<T>` opts into shared ownership. Each retained owner keeps the resource alive. Sharing ownership alone grants no permission to mutate it concurrently. A future `Weak<T>` can break cycles without keeping T alive. Upgrading it must account for expiration. Reference counting, thread-safe variants and exact APIs remain proposals. AL requires no universal GC or automatic reference count on every borrow. Stronger linear obligations for resources that must be completed explicitly are a future extension.
 

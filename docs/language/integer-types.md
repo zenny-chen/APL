@@ -89,9 +89,9 @@ A familiar ABI example is the 80-bit x87 extended format. A 12-byte object on i3
 ```text
 define HAS_U24 = target.supports_uint(24)
 
-@comptime if (HAS_U24) {
+@if_enabled(HAS_U24) {
     define NATIVE_MUL = target.supports_native_mul(UInt<24>)
-    @comptime if (NATIVE_MUL) {
+    @if_enabled(NATIVE_MUL) {
         run_native_u24_schedule()
     } else {
         run_portable_u24_schedule()

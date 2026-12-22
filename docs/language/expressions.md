@@ -79,7 +79,7 @@ For `u32` inputs `x = 37` and `y = 18`, this computes `(32, 16)`. The names `tx`
 
 A block can also express a sequence of effects inside a [loop test](control-flow.md#blocks-in-conditions). The last expression must have type `bool` if the block supplies the entire condition.
 
-A [static conditional expression](compile-time-evaluation.md#selecting-a-block-expression) can choose which block supplies a value. The choice occurs at compile time, while the selected block can consume runtime inputs.
+A [`@comptime if` expression](compile-time-evaluation.md#selecting-a-block-expression) must produce its value during compilation. For a runtime value use an ordinary `if` expression. To omit an unavailable declaration or statement from the build, use [`@if_enabled`](compile-time-evaluation.md#static-conditional-compilation) outside value position.
 
 Under the [proposed block rules](unit-and-never.md#functions-and-blocks), `{ }` and `{ unit }` both yield `unit`. A `unit` annotation cannot silently discard a different final value. A block that only exits through a non-returning call has type [`never`](unit-and-never.md#never).
 

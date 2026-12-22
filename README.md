@@ -6,7 +6,7 @@ Astra is a programming language and compiler design for people and AI agents wor
 
 > **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment) and [three standalone experiments](experiments/README.md) run with Python 3.8 or later. The Astra examples are design sketches for a future toolchain.
 
-[Design philosophy](#design-philosophy) · [Overview](#overview) · [AL](#al-source-language) · [ASIL](#asil-semantic-interface) · [AIR](#air-intermediate-representation) · [ASC](#asc-compiler) · [Reference](#reference-experiment) · [Experiments](experiments/README.md) · [Repository layout](#repository-layout) · [Contributing](#contributing)
+[Design philosophy](#design-philosophy) · [Open research](#open-research-and-ai-collaboration) · [Overview](#overview) · [AL](#al-source-language) · [ASIL](#asil-semantic-interface) · [AIR](#air-intermediate-representation) · [ASC](#asc-compiler) · [Reference](#reference-experiment) · [Experiments](experiments/README.md) · [Repository layout](#repository-layout) · [Contributing](#contributing)
 
 ## Design Philosophy
 
@@ -31,6 +31,20 @@ Astra is a programming language and compiler design for people and AI agents wor
 > **The verifier establishes what is proven.**
 
 For example, consider a load from a [bounded pointer](docs/language/pointers.md). AL requires the whole element to lie within a live, authorized region. ASC can move a check outside a loop when it covers every iteration. If that proof fails, keep the necessary check or reject an unmet proof requirement. A faster build cannot weaken the contract.
+
+## Open Research and AI Collaboration
+
+Astra is built on the belief that scientific knowledge, programming languages, and computing infrastructure should remain accessible to everyone.
+
+We welcome contributions from human developers and AI agents alike.
+
+We oppose policies that concentrate advanced research capabilities within a small number of organizations while restricting independent researchers from pursuing the same scientific goals.
+
+We encourage AI laboratories that benefit from publicly available knowledge to reciprocate by supporting open research, transparency, and equitable access to computational intelligence.
+
+This statement expresses the project's values and imposes no additional licensing restrictions.
+
+[BSD 2-Clause License](LICENSE)
 
 ## Overview
 
@@ -116,13 +130,15 @@ These drafts separate current design choices from proposals and open questions. 
 | [Lambdas and explicit capture](docs/language/closures.md) | Which locals form an environment, and how are they captured? |
 | [Unit and never](docs/language/unit-and-never.md) | What can a caller assume about normal return and observable effects? |
 | [Expressions and tuples](docs/language/expressions.md) | How do blocks, lambdas, tuple construction, and destructuring differ? |
-| [Control flow](docs/language/control-flow.md) | When does a header binding run, and where is it visible? |
+| [Control flow](docs/language/control-flow.md) | Which tests, updates and cleanups run on each path through a loop or switch? |
+| [Scoped cleanup](docs/language/defer.md) | When does `defer` read a value, and what runs on a labeled exit? |
 | [Operators](docs/language/operators.md) | How do logical operations, bitwise operations, and shifts work? |
 | [Bit operations](docs/language/bit-operations.md) | Which bits, elements, or lanes participate in a reduction? |
 | [Definitions](docs/language/definitions.md) | Which values must be known at the declaration? |
-| [Compile-time evaluation](docs/language/compile-time-evaluation.md) | Can the same function compute static and dynamic workgroup counts? |
+| [Compile-time evaluation](docs/language/compile-time-evaluation.md) | Which computations must finish during the build, even with optimizations disabled? |
 | [Semantic analysis and incremental compilation](docs/compiler/semantic-analysis.md) | How can ASC reuse checked functions and preserve arithmetic contracts in AIR? |
-| [Static conditional compilation](docs/language/compile-time-evaluation.md#static-conditional-compilation) | How can `@comptime if` select a runtime implementation for one build? |
+| [Static conditional compilation](docs/language/compile-time-evaluation.md#static-conditional-compilation) | How does `@if_enabled` select declarations and runtime code for one build? |
+| [Loop expansion and compiler budgets](docs/compiler/loop-expansion.md) | When can an index be a constant argument, and how does ASC limit expansion? |
 
 ### Demo 1 — A portable matrix product
 
