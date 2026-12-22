@@ -2,9 +2,13 @@
 
 [Project overview](../README.md) · [Repository layout](../README.md#repository-layout) · [Contributing](../README.md#contributing)
 
-These small Python programs explore three questions about the same matrix product. Each runs independently using only the Python standard library. The results describe the models in these files. The AL grammar, ASC implementation and AIR wire format remain open to revision.
+Choose the [Python matrix experiments](#run-all-three) or the [C++17 range experiment](#unsigned-range-iteration). Each runs independently with its language's standard library. The results describe these models. The AL grammar, ASC implementation and AIR wire format remain open to revision.
 
-## Run all three
+## Matrix product
+
+Three Python programs explore different questions about the same matrix product.
+
+### Run all three
 
 Use Python 3.8 or later from the repository root. On Windows, use `py -3` in place of `python3` if you use the Python launcher. No GPU or installed Astra toolchain is required.
 
@@ -24,7 +28,7 @@ python3 -m unittest discover -s experiments -p "*.py" -v
 
 The default discovery pattern skips these filenames. Discovery also skips the checks inside the encoding script's main block, so run that script separately.
 
-## Tile limits
+### Tile limits
 
 [profile_limits.py](profile_limits.py) checks the [MyGPU schedule](../README.md#al-source-language) against a synthetic device. Under `local_id.yx`, rows map to Y and columns to X. The limits are 16 rows, 64 columns and 256 work-items per group.
 
@@ -37,7 +41,7 @@ The default discovery pattern skips these filenames. Discovery also skips the ch
 
 The [reference experiment](../README.md#reference-experiment) checks output coverage. This script checks whether a group shape fits the profile. A tile can pass the coverage test and still exceed an axis limit. Neither check measures execution time.
 
-## ASIL query invalidation
+### ASIL query invalidation
 
 [asil_revision.py](asil_revision.py) models the [editing example](../README.md#editing-and-invalidation) for symbol `F1024`. Start at revision 42 and change one part of the next snapshot.
 
@@ -49,7 +53,7 @@ The [reference experiment](../README.md#reference-experiment) checks output cove
 
 The revision number orders snapshots. The symbol identity and the dependencies read by each view determine reuse. Equal or older revisions are rejected. The model assumes complete snapshots and does not parse source or verify schedule legality.
 
-## AIR encoding
+### AIR encoding
 
 [air_encoding.py](air_encoding.py) encodes one specialized [AIR-H matrix product](../README.md#air-formats) as a compact JSON object and as eight little-endian unsigned 32-bit fields. Both round trips must recover the same operation.
 
@@ -59,6 +63,27 @@ The revision number orders snapshots. The symbol identity and the dependencies r
 | 0 × 5 and 5 × 19 | 96 | 32 |
 
 The verifier rejects an incompatible reduction dimension, an incorrect output shape, an unknown opcode and a negative dimension. Both encodings assume `f16` inputs, `f32` output and an external contract table. JSON includes field names. The binary reader knows their order. The counts exclude framing and the contract table, so they cannot predict whole-module size or decoding speed.
+
+## Unsigned range iteration
+
+[range_iteration.cpp](range_iteration.cpp) tests one [loop lowering](../docs/compiler/loop-expansion.md#range-lowering) for ascending `u8` ranges. It compares a byte cursor and a remaining-distance test with a wider reference sequence at every visit and checks termination. Only the reference needs an exclusive limit of 256 for a closed range ending at 255.
+
+Run from the repository root with a C++17 compiler and an eight-bit `std::uint8_t`. The second build also requires GCC's undefined behavior sanitizer.
+
+```sh
+g++ -std=c++17 -Wall -Wextra -Werror -O0 experiments/range_iteration.cpp -o /tmp/apl-range-debug
+/tmp/apl-range-debug
+g++ -std=c++17 -Wall -Wextra -Werror -O2 -fsanitize=undefined -fno-sanitize-recover=all experiments/range_iteration.cpp -o /tmp/apl-range-check
+/tmp/apl-range-check
+```
+
+The closed range from 254 to 255 with step 1 must visit both values. The half-open form visits only 254. Step zero must be rejected, including for an empty range. The program checks all 256 lower bounds, 256 upper bounds, 256 steps and both endpoint modes. Both builds should print the same line.
+
+```text
+33423360 valid, 131072 zero-step rejections
+```
+
+Any mismatch prints the failing inputs and returns a nonzero status. This experiment checks unsigned traversal arithmetic. The [control-flow traces](../docs/compiler/loop-expansion.md#control-flow-traces), [contract checks](../docs/language/range-contracts.md) and target code generation remain cases for a future ASC implementation.
 
 ## Add an experiment
 

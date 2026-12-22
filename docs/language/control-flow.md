@@ -114,7 +114,7 @@ for (var i = 0u32; i < count; i += 1u32) {
 | `while` | Initialize any header binding, then test | Repeat the entire header |
 | `do … while` | Enter the body | Evaluate the tail test |
 | Three-part `for` | Initialize, then test | Run the update once, then test |
-| Range `for` | Evaluate the range | Advance to the next element |
+| Range `for` | Evaluate the range | Check for a next element, then advance or finish |
 | `foreach` | Evaluate the collection and start traversal | End the current element binding and advance |
 
 `break` exits the targeted loop without its next advance, update or test. A labeled transfer runs the [cleanups](defer.md#cleanup-order) of **every** exited scope before reaching its destination. Loops skipped by an outward transfer do not run their updates. A provably non-exiting loop has no normal successor. See [`never`](unit-and-never.md).
@@ -128,9 +128,38 @@ for i in (0u32..<8u32).step(2u32) { emit(i) }
 for i in (0u32..<4u32).reversed() { emit(i) }
 ```
 
-Evaluate the endpoints once, left to right, before iteration. Use compatible integer bounds with no implicit promotion. Each visit introduces an immutable index. The examples visit the first `width` indices, then 1 through 4, then 0, 2, 4, 6, then 3, 2, 1, 0. A zero step is invalid. The examples use positive strides and explicit reversal.
+Evaluate the lower bound, upper bound and any explicit step once in source order before entering the loop. This also applies to runtime expressions and empty traversals. Use compatible integer bounds with no implicit promotion. Each visit binds an immutable index of the range's element type. The default step is one. Reject a zero step before traversal, even when the range is empty.
 
-`a..<b` excludes `b`. `a..=b` includes it when reached. Equal endpoints give zero iterations for the first form and one for the second. Terminate an inclusive range at the last element even at the maximum integer value. For example, `254u8..=255u8` visits exactly two elements. A wrapping increment must not restart it at zero.
+For a positive step `s`, visit the mathematical values `lo + k × s` in increasing order of the nonnegative integer `k`. The two [range tokens](lexical-structure.md) determine the stopping condition.
+
+| Spelling | Visit while | When `lo == hi` |
+| --- | --- | --- |
+| `lo..<hi` | `value < hi` | No visits |
+| `lo..=hi` | `value <= hi` | One visit |
+
+Both ascending forms are empty if `lo > hi`. A closed range includes its upper endpoint only if the stride reaches it. `.reversed()` visits the same elements in reverse order. The examples above visit the first `width` indices, then 1 through 4, then 0, 2, 4, 6, then 3, 2, 1, 0.
+
+#### Full-width iteration
+
+```text
+for i in 0u8..=255u8 {
+    process(i)
+}
+```
+
+**A complete traversal must supply exactly 256 values of type `u8`**, from 0 through 255 in order, once each. The count need not fit in the element type. The same guarantee holds for `lo..=hi` when two `u8` variables yield these bounds. Terminate after the last visit. Never expose a wrapped successor, execute an extra iteration or require an out-of-range source value.
+
+| Source | Complete traversal |
+| --- | --- |
+| `0u8..<255u8` | 255 visits, ending at 254 |
+| `254u8..=255u8` | 254, 255 |
+| `255u8..=255u8` | 255 only |
+| `255u8..<255u8` | Empty |
+| `0u8..<256u8` | Invalid. The [literal](integer-types.md#literal-checks) `256u8` is unrepresentable. |
+
+ASC may test before incrementing, use a wider internal counter, unroll or vectorize the loop. Every implementation must preserve the index type, ordered effects and control flow. It must avoid illegal overflow, invalid accesses, extra observable accesses and spurious failures, including on inactive lanes. Explicit [expansion requirements](../compiler/loop-expansion.md#unroll-forms) still apply.
+
+After [iteration cleanup](defer.md#cleanup-order), `continue` at 255 finishes the full-width loop. A `break` leaves its target without another advance. Labeled transfers retain their original lexical destinations. See the [lowering and trace cases](../compiler/loop-expansion.md#range-lowering) for examples. A [value contract](range-contracts.md) can use the same two endpoint forms with compile-time bounds.
 
 ### Collection traversal
 

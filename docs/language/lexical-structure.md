@@ -33,7 +33,7 @@ Scan a [validated UTF-8 snapshot](../compiler/source-encoding.md). Use ASCII for
 | Generic or comparison | `<`, `>` | Leave the role of each angle bracket to the parser |
 | Shift | `</`, `/>` | Form one shift token when adjacent |
 | Header separator | `;` | Separate a [header binding](control-flow.md#header-syntax) from its test or delimit the three parts of a `for` header |
-| Range | `..<`, `..=` | Preserve exclusive and inclusive endpoints for [loops](control-flow.md#range-loops) and cases |
+| Range | `..<`, `..=` | Preserve exclusive and inclusive endpoints for [loops](control-flow.md#range-loops), cases and [value contracts](range-contracts.md) |
 | Logical and bitwise | `!`, `!=`, `&&`, `&` | Recognize adjacent multi-character spellings before their prefixes |
 | Optional and matching | `T?`, `a ?? b`, `some(v) => v` | Recognize `?`, `??` and `=>` as distinct tokens |
 | Function result | `fn(i32) -> bool` | Recognize the adjacent `->` as one token |
@@ -87,8 +87,10 @@ In this table, spaces in the output column separate tokens. Comments are omitted
 | `4usz` | `4usz` | Unsigned size literal |
 | `x.narrow<UInt<24>>()` | `x . narrow < UInt < 24 > > ( )` | Two generic closers before the call |
 | `@if_enabled(X)` | `@ if_enabled ( X )` | The parser recognizes a conditional chain |
-| `1u32..=4u32` | `1u32 ..= 4u32` | Inclusive range after a suffixed integer |
-| `0..<K` | `0 ..< K` | The range in the README needs two dots after the integer |
+| `0u8..=255u8` | `0u8 ..= 255u8` | The inclusive bound stays `255u8` |
+| `0..<K` | `0 ..< K` | Recognize `..<` before consuming any dot as part of a number |
+
+When `..<` or `..=` immediately follows an integer, end the integer before the first dot and emit one range token. Keep the written endpoint intact. The scanner never converts a closed upper bound to its successor.
 
 The scanner can succeed on a sequence the grammar later rejects. For example, the separated `<` and `/` above need not form a valid expression.
 
@@ -98,4 +100,4 @@ The scanner emits the same comma token for `f(x, y)`, `(x, y)`, `let (x, y) = pa
 
 - **Generic calls.** Both readings of `a<b>(c)` begin with the same tokens. Decide whether to restrict comparison chains, give explicit type application a distinct spelling, or specify another syntactic rule.
 - **Line boundaries.** Decide whether a line break inside a block comment can end a statement. Keeping the original line breaks allows this decision to stay in the parser.
-- **Literals.** Specify escapes, digit separators, diagnostics for unknown suffixes, and the boundary between a number, a member access, and a range.
+- **Literals.** Specify escapes, digit separators, diagnostics for unknown suffixes, and the remaining ambiguity between a number and member access.

@@ -42,6 +42,7 @@ A suffix fixes the type before lookup. Check the literal against that type's ran
 | `let x: u8 = 255` | Fits the annotation |
 | `let x: u8 = 256` | Range error |
 | `let x = 256u8` | Range error at the literal |
+| `for i in 0u8..=255u8 { visit(i) }` | Valid [full-width iteration](control-flow.md#full-width-iteration). The index has type `u8` even though the count is 256. |
 | `let x: u8 = 1u16` | Type mismatch even though 1 fits |
 | `let x = u8(256u16)` | Wraps to `0u8` |
 | `let x = 4294967296usz` | Range error at size width 32, valid at 64 |

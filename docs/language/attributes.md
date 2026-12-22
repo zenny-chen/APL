@@ -40,7 +40,7 @@ In contrast, an executable [block expression](expressions.md#block-expressions) 
 
 ## Inheritance and precedence
 
-Resolve fields independently, from the least specific source to the most specific.
+For inheritable settings, resolve fields independently, from the least specific source to the most specific. [Value contracts](range-contracts.md) attach to a subject. An inner setting cannot relax a storage invariant.
 
 1. Language defaults.
 2. Compilation defaults for this target and build.
@@ -135,6 +135,7 @@ ASC checks the target kind, argument types, required constant values, inheritanc
 | `@shadow` | Binding | Individual local `let` or `var` | No |
 | `@comptime` | [Required evaluation](compile-time-evaluation.md) | Function, block, conditional, switch or loop | All computations in its execution |
 | `@if_enabled` | [Conditional compilation](compile-time-evaluation.md#selection-rules) | Structured statement or file-level declaration chain | Select one arm at most |
+| `@range`, `@contract(range = …)` | [Value constraint](range-contracts.md) | Binding, field, parameter or result | No. Writes through aliases retain the storage obligation. |
 | `@requires` | [Contract](compile-time-evaluation.md#contracts-and-configuration) | Callable or schedule | Applies to its use |
 | `@label` | [Structured transfer](control-flow.md#structured-labels) | Loop or ordinary block | Names one enclosing target |
 | `@unroll` | [Hint or requirement](../compiler/loop-expansion.md#unroll-forms) | Loop | No |
