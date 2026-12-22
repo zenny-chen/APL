@@ -32,7 +32,7 @@ Given address `0x12345ABCu32`, the example produces page `0x12345u32` and offset
 definition = "define", identifier, [ ":", type ], "=", expression ;
 ```
 
-This fragment omits statement termination. The annotation constrains the initializer. Without it, ASC infers a static type from the expression. The examples use explicit suffixes where a literal default would otherwise affect the outcome.
+Apply the common [statement boundaries](statement-termination.md#statement-boundaries) after this production. The annotation constrains the initializer. Without it, ASC infers a static type from the expression. The examples use explicit suffixes where a literal default would otherwise affect the outcome.
 
 ### Value semantics
 

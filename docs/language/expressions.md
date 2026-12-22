@@ -63,7 +63,7 @@ The tuple remains a logical value even if a backend returns its fields in separa
 
 A block expression introduces a lexical scope and executes its statements in source order each time control reaches the block. Temporaries declared inside it cannot be named outside that scope.
 
-**Proposed result syntax.** The examples use a final expression to supply the block's value and type. The exact spelling is open. A block that completes normally in a value position must supply a value compatible with that position.
+**Design direction.** On normal completion, a final expression supplies the block's value and type. A [trailing semicolon](statement-termination.md#block-values) preserves that value. A block in a value position must supply a compatible value on every normal exit.
 
 ```text
 let tile_origin = {
@@ -75,13 +75,13 @@ let tile_origin = {
 let (left, top) = tile_origin
 ```
 
-For `u32` inputs `x = 37` and `y = 18`, this computes `(32, 16)`. The names `tx` and `ty` do not leak into the caller's scope.
+For `u32` inputs `x = 37` and `y = 18`, this computes `(32, 16)`. The names `tx` and `ty` do not leak into the caller's scope. The line starting with `(` begins a tuple. It cannot extend the complete initializer of `ty` as a call.
 
 A block can also express a sequence of effects inside a [loop test](control-flow.md#blocks-in-conditions). The last expression must have type `bool` if the block supplies the entire condition.
 
 A [`@comptime if` expression](compile-time-evaluation.md#selecting-a-block-expression) must produce its value during compilation. For a runtime value use an ordinary `if` expression. To omit an unavailable declaration or statement from the build, use [`@if_enabled`](compile-time-evaluation.md#static-conditional-compilation) outside value position.
 
-Under the [proposed block rules](unit-and-never.md#functions-and-blocks), `{ }` and `{ unit }` both yield `unit`. A `unit` annotation cannot silently discard a different final value. A block that only exits through a non-returning call has type [`never`](unit-and-never.md#never).
+Under the [block rules](unit-and-never.md#functions-and-blocks), `{ }` and `{ unit }` both yield `unit`. A `unit` annotation cannot silently discard a different final value. A block that only exits through a non-returning call has type [`never`](unit-and-never.md#never).
 
 ## Lambdas
 
@@ -109,11 +109,10 @@ ASC should preserve a block's scope and result during lowering. It need not intr
 | `let (a, b) = (1u32, 2u32, 3u32)` | Report an arity mismatch. |
 | `let (a, b) = 7u32` | Report that the right-hand side is not a tuple. |
 | `if ((true, false)) { }` | Reject a tuple in a scalar Boolean context. |
-| `let n = { let t = 3u32; t }` followed by `use(t)` | With the proposed statement separator, reject the reference outside the block. |
+| `let n = { let t = 3u32; t }` followed by `use(t)` | Reject the reference outside the block. |
 
 ## Open questions
 
-- Choose between a trailing value and an explicit result marker. Specify line breaks and control flow that leaves a block early.
 - Decide the syntax for empty and singleton tuples, trailing commas, nested patterns, and ignored elements.
 - Review contextual parameter inference and specify capture lifetimes, ownership and movement across device boundaries.
 - Decide the general status of assignment expressions and increment operators separately. Removing comma expressions does not settle either question.

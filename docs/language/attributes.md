@@ -119,7 +119,7 @@ A selected [`@if_enabled` branch](compile-time-evaluation.md#selection-rules) in
 
 ## Applicability and diagnostics
 
-ASC checks the target kind, argument types, required constant values, inheritance, repeatability and conflicts for every active application. Consecutive attributes attach to the same entity. Applying a named descriptor checks its contents against the actual target.
+ASC checks the target kind, argument types, required constant values, inheritance, repeatability and conflicts for every active application. Keep `@` adjacent to the attribute name. Consecutive attributes attach to the same entity, including across [line breaks](statement-termination.md#a-grammatical-component-is-required). Applying a named descriptor checks its contents against the actual target.
 
 | Attribute | Role | Applicable targets in the design | Inherits into nested scopes? |
 | --- | --- | --- | --- |
