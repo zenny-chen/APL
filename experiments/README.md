@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Repository layout](../README.md#repository-layout) · [Contributing](../README.md#contributing)
 
-Choose the [Python matrix experiments](#run-all-three) or the [C++17 range experiment](#unsigned-range-iteration). Each runs independently with its language's standard library. The results describe these models. The AL grammar, ASC implementation and AIR wire format remain open to revision.
+Choose the [matrix experiments](#run-all-three), [domain dispatch and search](#domain-dispatch-and-search) or [unsigned range iteration](#unsigned-range-iteration). Each runs independently with its language's standard library. The results describe these models. The AL grammar, ASC implementation and AIR wire format remain open to revision.
 
 ## Matrix product
 
@@ -20,7 +20,7 @@ python3 experiments/air_encoding.py
 
 The first two commands report **4** and **5** passing tests. The third prints two pairs of byte counts and exits successfully after rejecting four invalid records.
 
-For a combined report on the nine unit tests, run the following command.
+For a combined report on the nine matrix tests and six [domain tests](#domain-dispatch-and-search), run the following command.
 
 ```sh
 python3 -m unittest discover -s experiments -p "*.py" -v
@@ -63,6 +63,27 @@ The revision number orders snapshots. The symbol identity and the dependencies r
 | 0 × 5 and 5 × 19 | 96 | 32 |
 
 The verifier rejects an incompatible reduction dimension, an incorrect output shape, an unknown opcode and a negative dimension. Both encodings assume `f16` inputs, `f32` output and an external contract table. JSON includes field names. The binary reader knows their order. The counts exclude framing and the contract table, so they cannot predict whole-module size or decoding speed.
+
+## Domain dispatch and search
+
+[domain_dispatch.py](domain_dispatch.py) checks [Morton traversal](../docs/language/ranges.md#ordered-traversal), [dispatch coverage](../docs/compiler/dispatch-order.md#coverage-and-masks) and [first-match semantics](../docs/stdlib/README.md#which-pixel-is-first). Run with Python 3.8 or later from the repository root.
+
+```sh
+python3 experiments/domain_dispatch.py -v
+```
+
+Expect six passing tests. A mismatch produces a nonzero exit status.
+
+| Input | What the model checks |
+| --- | --- |
+| All 81 two-dimensional shapes with extents 0–8 and 216 three-dimensional shapes with extents 0–5 | Decode a padded grid and compare the valid visits with a direct sort by interleaved key. Include empty and thin domains. |
+| 3 × 2 window at (10, 20) | Restore the origin after clipping. The local keys are 0, 1, 2, 3, 4, 6. |
+| 2 × 2 × 2 cube and point (2, 0, 0) | Verify X, Y, Z bit order and the next bit plane. |
+| Hits at (2, 0) and (0, 1) | Taking the first issued Morton hit gives the wrong linear answer. A minimum by logical position returns (2, 0). |
+| All 65,536 match sets on 4 × 4 | Compare a serial search with a minimum reduction under the opposite issue order for both logical orders, including no match. |
+| 1920 × 1080 points, 16 × 16 tiles | Exactly 8,160 valid groups cover all 2,073,600 pixels once, including the partial last tile row. |
+
+The model uses pure predicates, arbitrary-precision integers and explicit clipping. It does not measure hardware locality or model device synchronization, address overflow or target admission.
 
 ## Unsigned range iteration
 

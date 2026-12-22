@@ -30,6 +30,8 @@ Resolve each transfer within its callable. Record the target construct, destinat
 
 For an integer switch, a checker can represent individual cases and ranges as intervals of the subject type. Sort the bounds, reject overlap and test for uncovered values without enumerating the domain. Use a widened endpoint or an explicit inclusive flag at the maximal value. Make overload, ownership and branch result checks independent of any later choice of a jump table or a sequence of comparisons.
 
+For a [multidimensional range loop](../language/ranges.md#multidimensional-domains), check the rank and bind each coordinate before checking the body. For a [dispatch](dispatch-order.md), retain any logical ordering obligation independently of the target schedule. A change in assignment order can reuse a logical search contract if the result still satisfies it. See the [separate ASIL views](../stdlib/README.md#what-asil-exposes).
+
 ## Attribute validation
 
 A registry entry can store the attribute name, category, permitted target kinds, parameter types, evaluation phase, inheritance and repeatability rules, and incompatible fields. Check arguments at compile time. Validate each expanded descriptor at its application site. Preserve origin spans so an IDE can identify both sides of a conflict.

@@ -35,6 +35,23 @@ fn keep_channel(@range(0u32..=255u32) x: u32) -> @range(0u32..=255u32) u32 {
 }
 ```
 
+## Named ranges
+
+```text
+define VALID_ALPHA = 0u32..=255u32
+
+@range(VALID_ALPHA)
+var alpha: u32 = 128u32
+
+if (VALID_ALPHA.contains(input)) {
+    alpha = input
+}
+```
+
+The equivalent grouped spelling is `@contract(range = VALID_ALPHA)`. The [range value](ranges.md#constant-ranges) is available at the use site. If `input` is the same immutable `u32` value at the test and assignment, the successful membership test proves the store is in range. ASC can eliminate a redundant guard. A second volatile read or a write that could change the checked value invalidates that reasoning.
+
+A runtime range can drive a loop or membership test. It cannot supply a required constant bound to `@range`.
+
 ## Arithmetic and writes
 
 Evaluate the right-hand side once using its declared [arithmetic policy](operators.md) and explicit conversions. If evaluation produces a value for the destination, check that value **before committing the write**. A failed check prevents this store. Earlier independent effects of evaluating the expression remain visible.

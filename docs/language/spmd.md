@@ -42,6 +42,41 @@ An invocation's `-> unit` describes its normal result. It does not signal that t
 
 See [asynchronous leases](memory-domains.md#asynchronous-leases) for release and visibility rules. [Disjoint slices](ownership.md#reborrowing-and-splitting) can still share a maintenance granule.
 
+## Dispatch over a domain
+
+**Proposed syntax.** An explicit [range domain](ranges.md#multidimensional-domains) can supply the shape and coordinates of a dispatch. The following sketches assume independent SPMD entries with their data arguments already supplied. Each consumes one logical point through its invocation context.
+
+```text
+let domain = Range2D(0usz..<width, 0usz..<height)
+dispatch process_pixel over domain
+```
+
+A volume uses the same dispatch form with a rank-three domain.
+
+```text
+let domain = Range3D(
+    0usz..<width,
+    0usz..<height,
+    0usz..<depth
+)
+
+dispatch process_volume over domain
+```
+
+For a domain beginning at zero, each axis of the logical global ID identifies the corresponding point directly. A nonzero domain such as `Range2D(10usz..<13usz, 20usz..<22usz)` has a 3 × 2 launch extent. The first local coordinate `(0, 0)` maps to point `(10, 20)`. Preserve this distinction when tiling or splitting a launch. The syntax for querying a mapped point separately from an invocation ID remains open.
+
+The earlier `global_size` form gives the extent of a zero-based domain. The `over` form makes the domain reusable in a sequential reference and in a dispatch. Both obey the same memory, grouping, lease and completion obligations. An ordinary `for` has an observable traversal order. A dispatch has no implicit serial order among invocations.
+
+Returning to the two-dimensional example, a schedule can request a tile shape and group order.
+
+```text
+@dispatch_order(morton)
+@tile(16usz, 16usz)
+dispatch process_pixel over domain
+```
+
+ASC can partition the logical work into CPU tasks or SIMD packets, GPU workgroups, DSP blocks or supported NPU tiles. Device support, padding and [dispatch-order constraints](../compiler/dispatch-order.md) govern the physical mapping. A preference for Morton scheduling cannot change a [first-match result](../stdlib/README.md#which-pixel-is-first).
+
 ## Mapping and tail lanes
 
 For N = 10, the following schedules must agree on the ten outputs.
@@ -101,5 +136,5 @@ A JIT and an ahead-of-time compiler must agree on the program contract. A device
 - Run the scale example with widths 1, 4, 8 and 32 at sizes 0, 1, width minus one, width, width plus one and 10. Compare every write with the scalar reference and check every load address.
 - Give alternating invocations opposite Boolean conditions. Verify that each invocation performs only its selected effect.
 - Use a partial final group to distinguish a guarded data operation from a divergent barrier. Check that collective rewrites preserve the same dynamic participants.
-- Refine multidimensional indexing, index overflow, subgroup width guarantees and overlapping slices alongside [atomic access rules](access-modes.md).
+- Finalize mapped coordinate access, subgroup width guarantees and overlapping slices alongside [atomic access rules](access-modes.md).
 - Distinguish [target capability, kernel requirement and dispatch guarantee](synchronization.md#three-levels-for-future-gpu-and-npu-lowering) before specifying detailed GPU or NPU lowering.
