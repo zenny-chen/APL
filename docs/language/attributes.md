@@ -115,7 +115,7 @@ let result = @arithmetic(round = nearest_even) {
 
 The division uses RTZ. Its binary32 result is `0x3DCCCCCC`. An RNE division would produce `0x3DCCCCCD`. Moving the division into the caller must preserve RTZ.
 
-A selected [static branch](compile-time-evaluation.md#selection-rules) inherits the surrounding environment. A nested override stops at its closing brace. An inactive branch still has to parse but cannot contribute attributes or semantic dependencies. Evaluation at compile time honors the same contract as execution on the selected target.
+A selected [`@if_enabled` branch](compile-time-evaluation.md#selection-rules) inherits the surrounding environment. A nested override stops at its closing brace. An inactive branch still has to parse but cannot contribute attributes or semantic dependencies. Evaluation at compile time honors the same contract as execution on the selected target.
 
 ## Applicability and diagnostics
 
@@ -133,14 +133,17 @@ ASC checks the target kind, argument types, required constant values, inheritanc
 | `@optimize` | Hint | File, group, function, block | Yes |
 | `@diagnostic` | Diagnostic policy | File, group, function, block | Yes |
 | `@shadow` | Binding | Individual local `let` or `var` | No |
-| `@comptime` | Evaluation | Function or static conditional | No |
-| `@unroll` | Hint | Loop | No |
+| `@comptime` | [Required evaluation](compile-time-evaluation.md) | Function, block, conditional, switch or loop | All computations in its execution |
+| `@if_enabled` | [Conditional compilation](compile-time-evaluation.md#selection-rules) | Structured statement or file-level declaration chain | Select one arm at most |
+| `@requires` | [Contract](compile-time-evaluation.md#contracts-and-configuration) | Callable or schedule | Applies to its use |
+| `@label` | [Structured transfer](control-flow.md#structured-labels) | Loop or ordinary block | Names one enclosing target |
+| `@unroll` | [Hint or requirement](../compiler/loop-expansion.md#unroll-forms) | Loop | No |
 | `@intrinsic` | Declaration | Function | No |
 | `@noescape`, `@borrows` | [Loan contracts](ownership.md#lifetimes-and-escape) | Function and named parameters | No |
 | `@may_alias`, `@noalias` | [Access relationships](memory-domains.md#address-space-alias-matrix) | Function and named regions | No |
 | `@verify` | [Proposed proof requirement](../compiler/memory-verification.md#verification-budgets) | Function | No |
 
-The hint, diagnostic and intrinsic spellings are proposals. Further possibilities include `@vectorize`, optimization goals, `@comptime for` and compile-time assertions. An unknown or malformed semantic attribute must never be treated as an ignorable hint.
+The `@optimize`, diagnostic and intrinsic spellings are proposals. Further possibilities include `@vectorize`, optimization goals and compile-time assertions. The parser recognizes the complete `@if_enabled` chain. An attribute descriptor cannot synthesize its syntax. An unknown or malformed semantic attribute must never be treated as an ignorable hint.
 
 | Input | Expected response |
 | --- | --- |

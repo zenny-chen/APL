@@ -23,15 +23,14 @@ define HAS_ADD = target.supports_atomic<f32>(
     memory_order.relaxed
 )
 
-@comptime if (HAS_ADD) {
+@if_enabled(HAS_ADD) {
     accumulate()
-}
-else {
+} else {
     reduce_in_stages()
 }
 ```
 
-Check that the element type exists before instantiating an operation query. For a full decision include the operation, type and representation, address space, participants, alignment, order pair for CAS, scope, access effects, arithmetic contract, required progress, target revision and implementation policy. A compile-time answer covers only facts known to the target profile. A legal staged algorithm must separately satisfy the requested arithmetic and synchronization semantics.
+The [selected branch](../language/compile-time-evaluation.md#selection-rules) can execute at runtime. Check that the element type exists before instantiating an operation query. For a full decision include the operation, type and representation, address space, participants, alignment, order pair for CAS, scope, access effects, arithmetic contract, required progress, target revision and implementation policy. A compile-time answer covers only facts known to the target profile. A legal staged algorithm must separately satisfy the requested arithmetic and synchronization semantics.
 
 Consult runtime facts for dynamic placement, mapping, permissions, coherence and peer topology. Proposed queries include `device.supports_peer_atomic(other_device)`, `resource.supports_atomic<u64>(atomic_op.add, memory_scope.system)`, `target.supports_atomic_wait<u32>()` and `target.supports_thread_yield()`. A resource may exclude a mechanism the device supports. Never treat an unknown fact as proof.
 

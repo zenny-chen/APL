@@ -95,29 +95,21 @@ fn product(a: i32, b: i32) -> i32 {
     return a * b
 }
 
-let op: BinaryOp = @comptime if (USE_PRODUCT) {
-    product
+@if_enabled(USE_PRODUCT) {
+    fn selected(a: i32, b: i32) -> i32 { product(a, b) }
 } else {
-    sum
+    fn selected(a: i32, b: i32) -> i32 { sum(a, b) }
 }
 
-let result = op(6i32, 7i32)    # 42
-```
-
-[Static selection](compile-time-evaluation.md#selecting-a-block-expression) determines the target. It places no compile-time requirement on the operands of a later call. ASC can turn that call into a direct call and may inline the body. The language does not promise either optimization.
-
-**Specialization proposal.** A parameter such as `@comptime op: BinaryOp` could require a known function identity at the call site. ASC could specialize the following function for each operation while leaving `x` and `y` dynamic.
-
-```text
-fn apply(@comptime op: BinaryOp, x: i32, y: i32) -> i32 {
-    return op(x, y)
+fn compute(x: i32, y: i32) -> i32 {
+    let op: BinaryOp = selected
+    op(x, y)
 }
-
-let total = apply(sum, x, y)
-let area = apply(product, x, y)
 ```
 
-Knowing the callee and evaluating its body at compile time are separate capabilities. The parameter proposal leaves the [function evaluation policy](compile-time-evaluation.md#one-function-two-contexts) open.
+Exactly one `selected` signature enters the enclosing file scope. `compute(6i32, 7i32)` yields 42 with the flag enabled and 13 otherwise. Both arguments can arrive at runtime. ASC may inline the selected function.
+
+[Conditional compilation](compile-time-evaluation.md#file-scope-and-forward-calls) determines which implementation exists. An [`@comptime fn`](compile-time-evaluation.md#mandatory-function-evaluation) instead requires every call to finish during compilation. A runtime function value cannot defer that obligation. Parameter-level specialization remains open.
 
 ## ASIL and AIR
 

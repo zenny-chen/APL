@@ -21,7 +21,7 @@ if (x) { }                  # Error. Expected bool, found i32.
 
 The literals in this example use the surrounding `i32` context. A test for a positive count, a nonzero count, and a particular status bit express different intentions. ASC can diagnose an integer test without choosing a replacement for the author.
 
-**Working proposal.** Disallow implicit conversion in the other direction as well. Under this rule `let n: u32 = true` and `b + 1u32` are errors. The explicit conversion `u32(b)` in the [group-count example](compile-time-evaluation.md#one-function-two-contexts) would produce zero or one. The conversion syntax and the in-memory representation of `bool` remain open.
+**Working proposal.** Disallow implicit conversion in the other direction as well. Under this rule `let n: u32 = true` and `b + 1u32` are errors. The explicit conversion `u32(b)` in the [group-count example](compile-time-evaluation.md#mandatory-function-evaluation) would produce zero or one. The conversion syntax and the in-memory representation of `bool` remain open.
 
 ### Masks and uniformity
 

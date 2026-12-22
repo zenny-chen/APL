@@ -32,7 +32,8 @@ Scan a [validated UTF-8 snapshot](../compiler/source-encoding.md). Use ASCII for
 | Delimiters | `( ) [ ] { } , :` | Keep each delimiter separate |
 | Generic or comparison | `<`, `>` | Leave the role of each angle bracket to the parser |
 | Shift | `</`, `/>` | Form one shift token when adjacent |
-| Header separator | `;` | Separate a [header binding](control-flow.md#header-syntax) from its test |
+| Header separator | `;` | Separate a [header binding](control-flow.md#header-syntax) from its test or delimit the three parts of a `for` header |
+| Range | `..<`, `..=` | Preserve exclusive and inclusive endpoints for [loops](control-flow.md#range-loops) and cases |
 | Logical and bitwise | `!`, `!=`, `&&`, `&` | Recognize adjacent multi-character spellings before their prefixes |
 | Optional and matching | `T?`, `a ?? b`, `some(v) => v` | Recognize `?`, `??` and `=>` as distinct tokens |
 | Function result | `fn(i32) -> bool` | Recognize the adjacent `->` as one token |
@@ -85,11 +86,13 @@ In this table, spaces in the output column separate tokens. Comments are omitted
 | `12sz` | `12sz` | Signed [size literal](integer-types.md#literal-checks) |
 | `4usz` | `4usz` | Unsigned size literal |
 | `x.narrow<UInt<24>>()` | `x . narrow < UInt < 24 > > ( )` | Two generic closers before the call |
+| `@if_enabled(X)` | `@ if_enabled ( X )` | The parser recognizes a conditional chain |
+| `1u32..=4u32` | `1u32 ..= 4u32` | Inclusive range after a suffixed integer |
 | `0..<K` | `0 ..< K` | The range in the README needs two dots after the integer |
 
 The scanner can succeed on a sequence the grammar later rejects. For example, the separated `<` and `/` above need not form a valid expression.
 
-The scanner emits the same comma token for `f(x, y)`, `(x, y)`, and `let (x, y) = pair`. The parser determines whether the enclosing construct is an argument list, a [tuple expression or a binding pattern](expressions.md#grouping-and-construction). No production gives comma a sequencing role.
+The scanner emits the same comma token for `f(x, y)`, `(x, y)`, `let (x, y) = pair` and `case 1u32, 2u32 => { }`. The parser recognizes argument lists, [tuple expressions and binding patterns](expressions.md#grouping-and-construction), and [case alternatives](control-flow.md#switch-and-match). No production gives comma a sequencing role.
 
 ## Open questions for the parser
 

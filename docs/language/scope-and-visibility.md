@@ -10,7 +10,7 @@
 | --- | --- |
 | Ordinary call to a named file-level function | Yes, including mutual recursion |
 | Overloaded call or typed function reference | Yes, with [exact resolution](overloading.md#direct-calls-and-literals) |
-| Runtime call to a dual-use `@comptime fn` | Yes, when its types allow runtime use |
+| Call to an [`@comptime fn`](compile-time-evaluation.md#mandatory-function-evaluation) | No. Even a runtime caller needs the implementation at the call site. |
 | Required evaluation of a function call | No, the implementation and required dependencies must already be available |
 | `define`, named attribute descriptor or module alias | No |
 | File or local `let` and `var`, including lambda captures | No |
@@ -29,7 +29,7 @@ fn is_odd(n: u32) -> bool {
 
 Each definition supplies its own declaration. No separate local prototype is needed. The complete visible set of active function signatures participates in ordinary overload lookup. Reordering those definitions alone cannot change selection when their visibility, signatures and contracts are unchanged. An overloaded reference still needs a locally known function type. Signature-only fragments in examples illustrate interfaces.
 
-A declaration group with [lexical attributes](attributes.md#a-file-and-its-declaration-groups) contributes to the same enclosing name scope. Inactive static branches contribute no candidates. Forward references do not make a later constant available to an earlier signature, function body or attribute. Import order across files, recursive type declarations, and interface-only declarations for foreign functions or intrinsics require their own rules.
+A declaration group with [lexical attributes](attributes.md#a-file-and-its-declaration-groups) contributes to the same enclosing name scope. An active file-level [`@if_enabled` group](compile-time-evaluation.md#file-scope-and-forward-calls) contributes declarations to that same scope. Inactive groups contribute no candidates. Forward references do not make a later constant available to an earlier signature, function body or attribute. Import order across files, recursive type declarations, and interface-only declarations for foreign functions or intrinsics require their own rules.
 
 ## Point of binding
 
@@ -60,7 +60,7 @@ fn calculate_size(n: u32) -> u32 {
 var buffer_size = calculate_size(N)   # 256u32
 ```
 
-Moving `N` below the function makes the reference in `n * N` invalid, even if the call follows `N`. Moving the initializer above the function while keeping `N` first fails because a signature alone cannot evaluate the call. A runtime call from another function can use that later signature.
+Moving `N` below the function makes the reference in `n * N` invalid, even if the call follows `N`. Moving the initializer above the function while keeping `N` first fails because a signature alone cannot evaluate the call. The forward-call exception applies to ordinary functions. Calling `calculate_size` from an ordinary body still requires compile-time evaluation.
 
 The following cycle illustrates why textual visibility alone is insufficient.
 

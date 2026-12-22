@@ -31,6 +31,8 @@ A runtime `let` still requires a capture when its initializer happens to fold to
 
 ## Capture lists
 
+[Deferred cleanup](defer.md#binding-and-evaluation) shares the explicit capture modes below. A `defer` block without a list binds names lexically and reads their values on exit. A lambda has no corresponding default capture.
+
 **Working syntax.** Place the list between `fn` and the parameter list. Omit the list when there are no captures.
 
 ```ebnf

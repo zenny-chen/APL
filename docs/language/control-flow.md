@@ -1,10 +1,12 @@
-# Conditions and scoped bindings
+# Control flow and scoped bindings
 
 [APL overview](../../README.md#language-design-notes) · [Boolean type](type-system.md#boolean-type) · [Expressions](expressions.md) · [Bit operations](bit-operations.md)
 
 **Design direction.** Each `if` and `while` test requires a scalar `bool`. A header may introduce a local binding before the test. The declaration and the Boolean expression are distinct parts of the header.
 
-An ordinary `if` requires both branches to pass semantic checks. Use [`@comptime if`](compile-time-evaluation.md#static-conditional-compilation) when only the selected branch should need declarations for the current build. Both forms require valid syntax throughout.
+An ordinary `if` checks both arms. Use [`@if_enabled`](compile-time-evaluation.md#static-conditional-compilation) to exclude unavailable declarations or statements from a build. Use [`@comptime`](compile-time-evaluation.md#blocks-conditions-and-loops) to require evaluation during compilation. Every arm must parse.
+
+[Loops](#loop-forms) · [Switch](#switch-and-match) · [Labels](#structured-labels) · [Cleanup](defer.md) · [Unrolling](../compiler/loop-expansion.md)
 
 ## Header syntax
 
@@ -90,15 +92,145 @@ Assume `x: i32`, `b: bool`, and `ready()` returns `bool`.
 | `if (let ok = ready()) { }` | Error even though the initializer is Boolean. |
 | `if (let a = x; a) { }` | Error. The final expression is an integer. |
 
+## Loop forms
+
+Use parentheses around Boolean tests and braces around bodies. Both `while` and the tail of `do`–`while` require scalar `bool`. An `else if` chain tests in order and executes at most one arm. A value-producing `if` needs a final `else` and a compatible [result](unit-and-never.md#branch-result-types). There is no implicit integer, pointer or optional truth test.
+
+```text
+do {
+    process_packet()
+} while (has_more_packets())
+
+for (var i = 0u32; i < count; i += 1u32) {
+    if (skip(i)) { continue }
+    visit(i)
+}
+```
+
+`do` executes its body at least once. Its tail test runs after leaving the body, so it cannot see body locals. The three-part `for` initializes once. Its initializer binding covers the test, update and body and expires on loop exit. Require a Boolean test. The update can assign, use a compound assignment or call a function. Commas cannot sequence operations in a header. Spell an unconditional loop `while (true)`. Reject `for (;;)`.
+
+| Loop | First action | Destination of `continue` after iteration cleanup |
+| --- | --- | --- |
+| `while` | Initialize any header binding, then test | Repeat the entire header |
+| `do … while` | Enter the body | Evaluate the tail test |
+| Three-part `for` | Initialize, then test | Run the update once, then test |
+| Range `for` | Evaluate the range | Advance to the next element |
+| `foreach` | Evaluate the collection and start traversal | End the current element binding and advance |
+
+`break` exits the targeted loop without its next advance, update or test. A labeled transfer runs the [cleanups](defer.md#cleanup-order) of **every** exited scope before reaching its destination. Loops skipped by an outward transfer do not run their updates. A provably non-exiting loop has no normal successor. See [`never`](unit-and-never.md).
+
+### Range loops
+
+```text
+for i in 0usz..<width { visit(i) }
+for i in 1u32..=4u32 { emit(i) }
+for i in (0u32..<8u32).step(2u32) { emit(i) }
+for i in (0u32..<4u32).reversed() { emit(i) }
+```
+
+Evaluate the endpoints once, left to right, before iteration. Use compatible integer bounds with no implicit promotion. Each visit introduces an immutable index. The examples visit the first `width` indices, then 1 through 4, then 0, 2, 4, 6, then 3, 2, 1, 0. A zero step is invalid. The examples use positive strides and explicit reversal.
+
+`a..<b` excludes `b`. `a..=b` includes it when reached. Equal endpoints give zero iterations for the first form and one for the second. Terminate an inclusive range at the last element even at the maximum integer value. For example, `254u8..=255u8` visits exactly two elements. A wrapping increment must not restart it at zero.
+
+### Collection traversal
+
+Evaluate the collection expression once. The traversal form states the element access required on each visit.
+
+| Header | Element binding | Constraint |
+| --- | --- | --- |
+| `foreach item in items` | Read borrow | Observe the element through this binding |
+| `foreach mut item in items` | Mutable borrow | Requires writable access and a compatible loan |
+| `foreach copy item in items` | Independent copy | Requires a copyable element |
+| `foreach move item in items` | Ownership transfer | Requires a traversal that can relinquish the element |
+
+A copy of a pointer keeps its access restrictions. Moving an element must not leave a second live owner. On early exit, clean up the current binding and the traversal state, respecting which values have already moved. The container's protocol must account for unvisited elements. Reject structural mutation that invalidates an active traversal. Updating an element through `mut` does not authorize reallocating the collection. Apply the [ownership rules](ownership.md) on all paths.
+
+## Switch and match
+
+Evaluate a `switch` subject once. Each arm has a braced body with its own scope. The first design covers signed and unsigned integers (including `isize` and `usize`), `bool`, `char` and enum values. It excludes floating-point, pointer, string and aggregate subjects. Use [`match`](optional.md#matching-and-defaults) to unpack an optional.
+
+```text
+let width = switch (opcode) {
+    case 0u32 => { 0u32 }
+    case 1u32, 2u32 => { 4u32 }
+    case 3u32..=7u32 => { 8u32 }
+    default => { invalid_opcode(opcode) }
+}
+```
+
+Assume `opcode: u32` and `invalid_opcode` returns `never`. The result has type `u32`. Require constant case values and range endpoints compatible with the subject. Commas group alternatives. Diagnose duplicate values, overlapping ranges, a value inside an earlier range or multiple defaults. A value-producing switch must cover the entire domain, with a `default` unless coverage is proved. All normally completing arms must agree on the result type. A `never` arm supplies no result.
+
+A selected arm ends automatically at its closing brace. There is no fallthrough keyword or transfer to the next arm. A switch supplies **no** `break` or `continue` target. For example, in the loop below, opcode 0 exits the loop and opcode 1 proceeds to its next header test.
+
+```text
+while (pending()) {
+    switch (next_opcode()) {
+        case 0u32 => { break }
+        case 1u32 => { continue }
+        default => { process() }
+    }
+    record_completion()
+}
+```
+
+Only the default path reaches `record_completion()` here. ASC can [warn about a redundant-looking break](../compiler/diagnostics.md#control-targets-and-evaluation-failures). Without an enclosing loop, that bare `break` is an error.
+
+## Structured labels
+
+```ebnf
+label_reference    = "@", "label", "(", label_literal, ")" ;
+labeled_statement  = label_reference, (loop | block) ;
+break_statement    = "break", [ label_reference ] ;
+continue_statement = "continue", [ label_reference ] ;
+```
+
+Use one direct, nonempty string literal whose contents satisfy the [identifier shape](identifiers.md#proposed-initial-grammar). Reject whitespace, escapes, interpolation, computed names and references to constants. Resolve the name statically in a separate label namespace. A local variable named `row` cannot hide `@label("row")`.
+
+```text
+@label("search") {
+    @label("row") for y in 0usz..<height {
+        for x in 0usz..<width {
+            if (invalid_row(y)) { continue @label("row") }
+            if (found(x, y)) { break @label("search") }
+            visit(x, y)
+        }
+        finish_row(y)
+    }
+    report_miss()
+}
+```
+
+There is no unrestricted `goto`. A skipped row omits `finish_row`. A hit exits both loops and the enclosing block, skipping `report_miss`. Each transfer resolves to a single enclosing target within the current callable.
+
+| Use | Rule |
+| --- | --- |
+| Bare `break` or `continue` | Nearest enclosing loop, even inside a switch or a labeled plain block |
+| `break @label("search")` | Exit the named enclosing block or loop |
+| `continue @label("row")` | Continue the named enclosing loop according to its loop form |
+| `continue @label("search")` | Error. A plain block has no next iteration |
+| Same name on two simultaneously enclosing constructs | Error. No label shadowing, including with `@shadow` |
+| Reuse after leaving the earlier construct | Allowed, including in disjoint sibling blocks |
+| Jump into a block, to a sibling, to a completed target or across a function or lambda boundary | Error |
+| `break @label("search") some(i)` | Error. Value-carrying breaks are deferred |
+
 ## Optional values
 
-Use `if (let x = lookup(); x.is_some())` to test an optional with a separate Boolean expression. Use [`match`](optional.md#matching-and-defaults) for exhaustive payload binding. An optional alone never supplies a condition.
+Use `if (let x = lookup(); x.is_some())` to test an optional with a separate Boolean expression. Use `match` for exhaustive payload binding. Evaluate the subject once and restrict each payload name to its arm.
+
+```text
+match (lookup()) {
+    some(value) => consume(value)
+    none => report_miss()
+}
+```
 
 ## Per-invocation control flow
 
 In an [SPMD entry](spmd.md), an ordinary conditional selects a path per invocation. Reaching a workgroup barrier from only a subset of required participants can invalidate a schedule. See [divergence and synchronization](spmd.md#divergence-and-synchronization).
 
 ## Normal exits
+
+`return` targets the current function or lambda. Evaluate the result once, check its type and ownership, preserve it through [scope cleanup](defer.md#return-values) and then transfer to the caller. For a `unit` result, a bare `return` exits early and `return unit` makes the value explicit. A normally completing `unit` body may also reach its end. A `never` function admits no reachable normal return. Return and loop transfers cannot escape from a deferred body.
 
 A call through [`fn(u32) -> never`](unit-and-never.md#indirect-calls) terminates the current normal path, even when the callee is unknown. A call returning `unit` can continue. For a runtime conditional used as an expression, see the [proposed branch result rules](unit-and-never.md#branch-result-types).
 
