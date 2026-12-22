@@ -96,7 +96,7 @@ let bad = half.cast<i32>(0sz, 1sz)    # Error. Four bytes exceed the two-byte vi
 let bad_write = half.store(1u8)       # Error. Source was read-only.
 ```
 
-A byte view of an initialized scalar can inspect its defined representation with `u8` or `i8`. Byte order follows the layout. Equal size alone does not grant permission to interpret arbitrary data as a valid object. A write must preserve value validity, ownership and any specified padding. General type punning and unrestricted byte writes into resource handles are excluded. [Scalar bitcast](conversions.md#scalar-bitcast) cannot synthesize pointer authority.
+A byte view of an initialized scalar can inspect its defined representation with `u8` or `i8`. Byte order follows the layout. Equal size alone does not grant permission to interpret arbitrary data as a valid object. A write must preserve value validity, ownership, any specified padding and [range contracts on the underlying objects](range-contracts.md#writes-through-aliases). For a partial write, establish the invariant for each complete affected value. General type punning and unrestricted byte writes into resource handles are excluded. [Scalar bitcast](conversions.md#scalar-bitcast) cannot synthesize pointer authority.
 
 A proposed `as_readonly()` delegates only read access from a readable loan. There is no inverse permission upgrade. `p.restrict_bounds(l, u)` can express same-type narrowing. Its spelling is optional because a same-type cast can impose the same restriction.
 

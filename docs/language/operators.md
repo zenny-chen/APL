@@ -51,7 +51,7 @@ The shift spellings leave `>>` available as two adjacent closing angle brackets.
 
 Both operands must have the same [integer type](integer-types.md). [Explicit promotion](conversions.md) before the operation changes its width. A conversion of the result leaves the addition at the original width.
 
-Let *N* be the value width of the operand type and *S* the mathematical sum before truncation. The range of the type determines overflow.
+Let *N* be the value width of the operand type and *S* the mathematical sum before truncation. The range of the type determines overflow. A destination's [value contract](range-contracts.md#arithmetic-and-writes) applies to the computed value and leaves the operation's overflow policy intact.
 
 | Operation | Rule | Example for 250u8 and 10u8 |
 | --- | --- | --- |

@@ -62,7 +62,7 @@ For an ordinary load, establish all of the following along each reachable path.
 4. The location holds an initialized, valid value. Copying is permitted for the requested operation.
 5. Aliasing, synchronization, visibility and outstanding leases allow this use.
 
-For a store, check write access and replacement or initialization obligations. For an explicit unaligned operation change only the alignment requirement. A claim such as `@requires(p.contains(0sz, count))` describes a required range. It cannot grant a borrow or manufacture a valid foreign allocation. The caller must establish the condition. A check at entry can cover subsequent uses only while its facts remain valid.
+For a store, check write access and replacement or initialization obligations. Check [value contracts on the affected storage](../language/range-contracts.md#writes-through-aliases) as well. A proof that the address is in bounds says nothing about whether the new value is allowed. For an explicit unaligned operation change only the alignment requirement. A claim such as `@requires(p.contains(0sz, count))` describes a required range. It cannot grant a borrow or manufacture a valid foreign allocation. The caller must establish the condition. A check at entry can cover subsequent uses only while its facts remain valid.
 
 ### A range contract at a call boundary
 
@@ -72,7 +72,7 @@ For a store, check write access and replacement or initialization obligations. F
 @requires(dst.contains(0sz, count))
 @noalias(src, dst)
 fn copy_range(src: ptr<i32>, dst: ptr<i32, write>, count: isize) -> unit {
-    for i in 0sz ..< count {
+    for i in 0sz..<count {
         dst.offset(i).store(src.offset(i).load())
     }
 }

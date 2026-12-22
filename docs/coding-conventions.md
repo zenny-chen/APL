@@ -73,6 +73,7 @@ The parameter in `set_vertex_count` hides the global object. Qualifying the assi
 - Place the optional `@file` header before `module`. Follow the module name with imports and define aliases after their targets are visible.
 - Keep constants and descriptors before their first use. Group related functions by purpose. Ordinary functions can call one another in either textual order.
 - Use four spaces for each block level in examples. Keep a single space around binary operators and after a type annotation's colon. Break long argument lists at argument boundaries.
+- Write [ranges](language/control-flow.md#range-loops) compactly, as in `0usz..<count` or `0u8..=255u8`. Keep each range token intact. Whitespace around it is a style choice.
 - Keep the space between a closing generic bracket and assignment in `let item: Box<i32> = value`. Removing it changes the tokens under [maximal munch](language/lexical-structure.md#maximal-munch).
 - Use `#` for a line comment. Explain a constraint such as an exact reduction order or a target limit when the code alone cannot convey it.
 - Use an explicit suffix when the exact type matters to a reader or to overload selection. Make numerical conversions and bit reinterpretation easy to distinguish.

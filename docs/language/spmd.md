@@ -30,10 +30,10 @@ dispatch transform(input, output, 2.0f32) with {
 
 For a successful dispatch of size N, the example performs one logical write for each index in `[0, N)`. Zero size produces no invocations. Each invocation owns its local bindings. The program may rely on the index and the specified memory relationships. It cannot rely on which invocation starts first, simultaneous execution or a particular device width.
 
-For this independent kernel a scalar reference is sufficient.
+For this independent kernel a scalar reference is sufficient. Here `input.count()` returns `usize`.
 
 ```text
-for i in 0..<input.count() {
+for i in 0usz..<input.count() {
     output[i] = input[i] * 2.0f32
 }
 ```

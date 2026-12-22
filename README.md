@@ -4,7 +4,7 @@
 
 Astra is a programming language and compiler design for people and AI agents working across CPUs, GPUs, NPUs, and DSPs. A developer can write a matrix product, a GPU specialist can add a tile schedule, and an editor can show a caller the function's contract without loading either implementation.
 
-> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment) and [three standalone experiments](experiments/README.md) run with Python 3.8 or later. The Astra examples are design sketches for a future toolchain.
+> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment) and [three matrix experiments](experiments/README.md#run-all-three) use Python 3.8 or later. The [range experiment](experiments/README.md#unsigned-range-iteration) uses C++17. The Astra examples are design sketches for a future toolchain.
 
 [Design philosophy](#design-philosophy) · [Open research](#open-research-and-ai-collaboration) · [Overview](#overview) · [AL](#al-source-language) · [ASIL](#asil-semantic-interface) · [AIR](#air-intermediate-representation) · [ASC](#asc-compiler) · [Reference](#reference-experiment) · [Experiments](experiments/README.md) · [Repository layout](#repository-layout) · [Contributing](#contributing)
 
@@ -130,7 +130,8 @@ These drafts separate current design choices from proposals and open questions. 
 | [Lambdas and explicit capture](docs/language/closures.md) | Which locals form an environment, and how are they captured? |
 | [Unit and never](docs/language/unit-and-never.md) | What can a caller assume about normal return and observable effects? |
 | [Expressions and tuples](docs/language/expressions.md) | How do blocks, lambdas, tuple construction, and destructuring differ? |
-| [Control flow](docs/language/control-flow.md) | Which tests, updates and cleanups run on each path through a loop or switch? |
+| [Control flow](docs/language/control-flow.md) | Which tests, updates and cleanups run in a loop or switch? Why does `0u8..=255u8` give 256 visits? |
+| [Integer range contracts](docs/language/range-contracts.md) | How do `@range` and `@contract` constrain a value even when a pointer writes it? |
 | [Scoped cleanup](docs/language/defer.md) | When does `defer` read a value, and what runs on a labeled exit? |
 | [Operators](docs/language/operators.md) | How do logical operations, bitwise operations, and shifts work? |
 | [Bit operations](docs/language/bit-operations.md) | Which bits, elements, or lanes participate in a reduction? |
@@ -167,7 +168,7 @@ algorithm {
 }
 ```
 
-Here `M`, `N`, and `K` are dimension parameters. The same `K` occurs in both inputs. The ranges exclude their upper bounds. Each output starts at zero, so a product with `K = 0` returns an `M × N` tensor of zeros. An empty output dimension gives an empty tensor of the declared shape.
+Here `M`, `N`, and `K` are dimension parameters. The same `K` occurs in both inputs. Each [half-open range](docs/language/control-flow.md#range-loops) uses `..<` to exclude the dimension itself. Each output starts at zero, so a product with `K = 0` returns an `M × N` tensor of zeros. An empty output dimension gives an empty tensor of the declared shape.
 
 The [arithmetic contract](docs/language/arithmetic-contracts.md#fused-multiply-add) keeps the product and sum separate. The contract deliberately makes reduction order observable. ASC may compute different output elements in parallel. Splitting a single dot product into independent partial sums and combining them in a tree would require separate justification. A faster mode cannot silently relax this rule.
 
@@ -449,7 +450,7 @@ ASC is the proposed compiler, semantic server, and interactive entry point. Thes
 5. **Lower and emit.** Use a compatible backend at the appropriate AIR level. An initial CPU implementation can use LLVM IR for native code generation.
 6. **Validate.** Compare against a reference implementation and retain diagnostics, selected schedules, and measurements for review.
 
-The [ASC diagnostics proposal](docs/compiler/diagnostics.md) shows how a single parser error can drive a terminal message, an IDE quick fix and a structured response for an AI agent.
+The [ASC diagnostics proposal](docs/compiler/diagnostics.md) shows how a single parser error can drive a terminal message, an IDE quick fix and a structured response for an AI agent. [Runtime diagnostics](docs/compiler/diagnostics.md#asc-runtime-diagnostics) explain failed checks without changing the language's safety guarantees.
 
 [Calling conventions and ABI lowering](docs/compiler/calling-conventions.md) follows an escaping function reference from its AL type to a stable entry point. A standalone LLVM example shows a Win32 x86 wrapper calling a private implementation.
 
@@ -565,13 +566,13 @@ The [tile limit experiment](experiments/README.md#tile-limits) adds a hardware c
 | Directory | What belongs here |
 | --- | --- |
 | [docs/](docs/) | Language and compiler design notes. Start with the [topic index](#language-design-notes). |
-| [experiments/](experiments/README.md) | Runnable prototypes for tile limits, ASIL query invalidation and AIR encoding. |
+| [experiments/](experiments/README.md) | Runnable prototypes for tile limits, ASIL query invalidation, AIR encoding and unsigned range iteration. |
 | [src/](src/README.md) | Future compiler and toolchain implementations. |
 | [tests/](tests/README.md) | Future conformance and regression tests for implemented behavior. |
 | [examples/](examples/README.md) | Example AL programs and their expected results. |
 | [benchmarks/](benchmarks/README.md) | Reproducible measurements of toolchain or generated code performance. |
 
-The last four directories currently contain contributor guides. For runnable code today, start with the [experiment commands](experiments/README.md#run-all-three).
+The last four directories currently contain contributor guides. For runnable code today, start with the [experiment guide](experiments/README.md).
 
 ## Contributing
 

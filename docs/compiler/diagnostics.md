@@ -107,6 +107,38 @@ Point to the actual loop header, even across nested switches. An IDE can highlig
 
 For required evaluation, identify the request site, the dependency or failing precondition and the evaluator call chain. Distinguish a runtime input from a mutable evaluator local in a static test. For the latter, suggest an ordinary `if` inside the evaluation. For [resource limits](loop-expansion.md#resource-limits), show the budget, consumption, nested source locations and whether a smaller factor would preserve legality. Never suggest partial expansion for a required constant index.
 
+## ASC Runtime Diagnostics
+
+**Design direction.** AL safety obligations apply in every build. [Verification budgets](memory-verification.md#verification-budgets) affect how much ASC tries to prove. Runtime diagnostics control optional instrumentation and the detail of failure reports. Disabling instrumentation cannot remove a required check, change arithmetic or authorize an access.
+
+| Situation | Required behavior |
+| --- | --- |
+| `0u8..=255u8` with no early exit | Complete [256 visits](../language/control-flow.md#full-width-iteration) without an overflow report, even with diagnostics enabled. |
+| `0u8..<256u8` | Reject the literal at compile time. Suggest `0u8..=255u8` if the intent is the full byte domain. |
+| One-past pointer | Allow the end cursor. Prevent a load through it. |
+| `add.wrap(200u8, 100u8)` | Produce 44. Optional tracing may report the wrap. |
+| Store 201 through an alias of a `0u8..=200u8` object | Diagnose a known violation or guard the dynamic store before it commits. |
+
+For a failed [value contract](../language/range-contracts.md), identify the write site, declaration, candidate value, destination type and allowed interval. If available, include the alias origin, allocation identity and generation, byte offset and access width. For device code, attach the dispatch, workgroup and invocation identifiers. A debugger should distinguish an out-of-bounds address from a disallowed value at a valid address.
+
+```text
+error: cannot store 201u8 through 'p'
+note: 'channel' requires 0u8..=200u8
+note: write through 'p' would violate the destination contract
+```
+
+**Proposed CLI controls.** These names illustrate the grouping. Exact exception delivery and device reporting remain open.
+
+| Proposed options | Additional reporting |
+| --- | --- |
+| `--check-bounds` | Aggregate array, pointer, value-range and integer checks |
+| `--check-array-bounds`, `--check-pointer-bounds` | Index, extent, cursor and attempted footprint |
+| `--check-range-bounds`, `--check-integer-bounds` | Contract and representability failures under the chosen policy |
+| `--check-alignment`, `--check-initialization` | Required alignment and initialized subranges |
+| `--check-lifetime`, `--check-provenance` | Owner, borrow, allocation and reuse history |
+| `--check-all` | All diagnostic check groups |
+| `--trace-integer-wrap` | Trace defined wrapping separately, preserving its value and control flow |
+
 ## Analysis roadmap
 
 | Producer | Example finding | Useful evidence |
