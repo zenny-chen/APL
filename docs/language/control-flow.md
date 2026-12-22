@@ -10,7 +10,7 @@ An ordinary `if` checks both arms. Use [`@if_enabled`](compile-time-evaluation.m
 
 ## Header syntax
 
-The working syntax uses a semicolon to separate the binding from the test. This separator does not determine the general statement-termination rules of AL.
+A binding in an `if` or `while` header requires one semicolon before the test. A three-part `for` header requires two semicolons. [Line breaks](statement-termination.md#required-header-separators) cannot replace them. Use `{}` for an empty body. An isolated `;` is invalid.
 
 ```ebnf
 header      = "(", [ binding, ";" ], expression, ")" ;
@@ -73,7 +73,7 @@ while ({
 }
 ```
 
-Under the [proposed block result rule](expressions.md#block-expressions), the body observes 1, 2, and 3. The final failed test still increments `i` to 4. The name `previous` belongs to the block and is unavailable in the loop body. Use a header binding instead when the body needs the name.
+Under the [block result rule](expressions.md#block-expressions), the body observes 1, 2, and 3. The final failed test still increments `i` to 4. The name `previous` belongs to the block and is unavailable in the loop body. Use a header binding instead when the body needs the name.
 
 ## Accepted and rejected conditions
 
@@ -94,7 +94,7 @@ Assume `x: i32`, `b: bool`, and `ready()` returns `bool`.
 
 ## Loop forms
 
-Use parentheses around Boolean tests and braces around bodies. Both `while` and the tail of `do`–`while` require scalar `bool`. An `else if` chain tests in order and executes at most one arm. A value-producing `if` needs a final `else` and a compatible [result](unit-and-never.md#branch-result-types). There is no implicit integer, pointer or optional truth test.
+Use parentheses around Boolean tests and braces around bodies. A newline before the required body, an attached `else` or the `while` tail of a `do` loop preserves the construct. A standalone `while` starts a loop of its own. Both `while` and the tail of `do`–`while` require scalar `bool`. An `else if` chain tests in order and executes at most one arm. A value-producing `if` needs a final `else` and a compatible [result](unit-and-never.md#branch-result-types). There is no implicit integer, pointer or optional truth test.
 
 ```text
 do {
@@ -215,7 +215,7 @@ break_statement    = "break", [ label_reference ] ;
 continue_statement = "continue", [ label_reference ] ;
 ```
 
-Use one direct, nonempty string literal whose contents satisfy the [identifier shape](identifiers.md#proposed-initial-grammar). Reject whitespace, escapes, interpolation, computed names and references to constants. Resolve the name statically in a separate label namespace. A local variable named `row` cannot hide `@label("row")`.
+Start a transfer's `@label` reference on the [same line](statement-termination.md#control-transfers) as `break` or `continue`. Use one direct, nonempty string literal whose contents satisfy the [identifier shape](identifiers.md#proposed-initial-grammar). Reject whitespace, escapes, interpolation, computed names and references to constants. Resolve the name statically in a separate label namespace. A local variable named `row` cannot hide `@label("row")`.
 
 ```text
 @label("search") {
@@ -261,7 +261,7 @@ In an [SPMD entry](spmd.md), an ordinary conditional selects a path per invocati
 
 ## Normal exits
 
-`return` targets the current function or lambda. Evaluate the result once, check its type and ownership, preserve it through [scope cleanup](defer.md#return-values) and then transfer to the caller. For a `unit` result, a bare `return` exits early and `return unit` makes the value explicit. A normally completing `unit` body may also reach its end. A `never` function admits no reachable normal return. Return and loop transfers cannot escape from a deferred body.
+`return` targets the current function or lambda. Start a returned expression on the same line as `return`. Use `return (` to open a multiline expression. Evaluate the result once, check its type and ownership, preserve it through [scope cleanup](defer.md#return-values) and then transfer to the caller. For a `unit` result, a bare `return` exits early and `return unit` makes the value explicit. A normally completing `unit` body may also reach its end. A `never` function admits no reachable normal return. Return and loop transfers cannot escape from a deferred body.
 
 A call through [`fn(u32) -> never`](unit-and-never.md#indirect-calls) terminates the current normal path, even when the callee is unknown. A call returning `unit` can continue. For a runtime conditional used as an expression, see the [proposed branch result rules](unit-and-never.md#branch-result-types).
 

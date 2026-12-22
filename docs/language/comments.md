@@ -33,6 +33,7 @@ The line containing `#@comptime` is a comment. The function has no active attrib
 | Line | Line break or end of file | Return to code and preserve the line boundary |
 | Block | `#$` | Increase depth by one |
 | Block | `$#` | Decrease depth by one and return to code at zero |
+| Block | LF or CRLF at any depth | Preserve a [line boundary](statement-termination.md#comments-and-source-boundaries) for the next significant token |
 | Block | Any other character | Continue scanning and track source locations |
 | Block | End of file | Report an unterminated block |
 | String literal | Comment punctuation | Apply the literal's rules |
@@ -75,4 +76,4 @@ fn page_number(address: u32) -> u32 {
 }
 ```
 
-**Open questions.** Define how blank lines and attributes affect documentation attachment, how line breaks inside blocks affect statement boundaries, and whether implementations should impose a nesting depth limit. A scanner that imposes a limit must report it before its counter overflows.
+**Open questions.** Define how blank lines and attributes affect documentation attachment and whether implementations should impose a nesting depth limit. A scanner that imposes a limit must report it before its counter overflows.

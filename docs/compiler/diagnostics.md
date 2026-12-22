@@ -59,6 +59,39 @@ Ranges use zero-based UTF-8 byte offsets with an exclusive end in the [validated
 
 For `let x: Value<Value<i32>>=b`, only the final `>=` needs repair. For `if (a>=b) { }`, the comparison is already valid. A global replacement would damage valid code. When the intended meaning is unclear, ASC should explain the alternatives and omit an automatic edit.
 
+## Statement boundaries
+
+Use the [line-boundary decision](line-boundaries.md#decision-procedure) to explain why an item ended or what it still needs. For a missing separator, point to the first token of the next item.
+
+```text
+let a = 10i32 let b = 20i32
+              ^^^
+error: expected a statement separator before 'let'
+help: insert a newline or ';'
+```
+
+For an apparent continuation that actually parses as another statement, distinguish a valid parse from an unused result.
+
+```text
+let result = a
+             - b
+
+warning: unused expression '-b'
+note: the previous declaration ends after 'a'
+help: move '-' to the preceding line or parenthesize the full expression
+```
+
+Issue this advisory only when the separate expression has an unused result and no relevant effects. Never silently join it. A bare `return` followed on another line by `calculate()` warrants a missing-result error in a function returning `i32`. Explain that `return (` keeps a returned expression open.
+
+| Input | Evidence and recovery |
+| --- | --- |
+| `let n = { x + }` | Point to the missing operand after `+`. Keep `}` for block recovery. |
+| `let n =` at EOF | Expect an initializer. Leave the incomplete declaration available to the IDE. |
+| `while (pending());` | Point to the unexpected separator. Suggest `{}` only for an intentional empty body. |
+| `let x = 1i32;;` | Point to the second separator and offer to remove it. |
+| `if (let ok = ready() ok) {}` | Require the header separator before the test. A newline cannot replace it. |
+| `let x: unit = { 42i32; }` | Explain that the block still yields `i32`. Suggest an explicit final `unit` if intentional. |
+
 ## Explaining static conditions
 
 ```text

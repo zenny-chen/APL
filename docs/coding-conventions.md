@@ -73,6 +73,9 @@ The parameter in `set_vertex_count` hides the global object. Qualifying the assi
 - Place the optional `@file` header before `module`. Follow the module name with imports and define aliases after their targets are visible.
 - Keep constants and descriptors before their first use. Group related functions by purpose. Ordinary functions can call one another in either textual order.
 - Use four spaces for each block level in examples. Keep a single space around binary operators and after a type annotation's colon. Break long argument lists at argument boundaries.
+- Prefer one ordinary statement per line. Use `;` between statements that share a line. An optional trailing separator preserves the [block result](language/statement-termination.md#block-values). Write `unit` explicitly when that is the intended result.
+- Break after a binary operator or group the expression in parentheses. Prefer a leading `.` for a long member chain. Keep a call's opening `(` with the callee and start a returned value on the `return` line.
+- Keep `@` adjacent to its attribute name. Use `{}` for an intentionally empty body.
 - Write [ranges](language/control-flow.md#range-loops) compactly, as in `0usz..<count` or `0u8..=255u8`. Keep each range token intact. Whitespace around it is a style choice.
 - Keep the space between a closing generic bracket and assignment in `let item: Box<i32> = value`. Removing it changes the tokens under [maximal munch](language/lexical-structure.md#maximal-munch).
 - Use `#` for a line comment. Explain a constraint such as an exact reduction order or a target limit when the code alone cannot convey it.
@@ -91,4 +94,4 @@ The parameter in `set_vertex_count` hides the global object. Qualifying the assi
 | `@unroll(factor = 4) var count = 0u32` | ASC | Reject the target kind |
 | `let tmp$value = 1u32` | ASC | Reject the reserved character |
 
-A rename tool should resolve the binding, check for collisions and update qualified references before offering a change. Formatting alone should preserve the token stream and avoid silently renaming an exported symbol.
+A rename tool should resolve the binding, check for collisions and update qualified references before offering a change. Formatting should preserve lexical and [statement boundaries](compiler/line-boundaries.md#editing-and-recovery), grouping and exported names.

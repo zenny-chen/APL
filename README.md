@@ -4,7 +4,7 @@
 
 Astra is a programming language and compiler design for people and AI agents working across CPUs, GPUs, NPUs, and DSPs. A developer can write a matrix product, a GPU specialist can add a tile schedule, and an editor can show a caller the function's contract without loading either implementation.
 
-> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment), [matrix experiments](experiments/README.md#run-all-three) and [domain search](experiments/README.md#domain-dispatch-and-search) use Python 3.8 or later. The [range experiment](experiments/README.md#unsigned-range-iteration) uses C++17. The Astra examples are design sketches for a future toolchain.
+> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment), [matrix experiments](experiments/README.md#run-all-three), [domain search](experiments/README.md#domain-dispatch-and-search) and [statement boundaries](experiments/README.md#statement-boundaries) use Python 3.8 or later. The [range experiment](experiments/README.md#unsigned-range-iteration) uses C++17. The Astra examples are design sketches for a future toolchain.
 
 [Design philosophy](#design-philosophy) · [Open research](#open-research-and-ai-collaboration) · [Overview](#overview) · [AL](#al-source-language) · [Standard library](docs/stdlib/README.md) · [ASIL](#asil-semantic-interface) · [AIR](#air-intermediate-representation) · [ASC](#asc-compiler) · [Reference](#reference-experiment) · [Experiments](experiments/README.md) · [Repository layout](#repository-layout) · [Contributing](#contributing)
 
@@ -110,6 +110,8 @@ These drafts separate current design choices from proposals and open questions. 
 | [Standard library](docs/stdlib/README.md) | What does an algorithm promise before ASC chooses a target implementation? |
 | [Dispatch order](docs/compiler/dispatch-order.md) | How do tiling and Morton dispatch preserve logical traversal on a particular device? |
 | [First-class SPMD](docs/language/spmd.md) | How does a logical dispatch run on scalar CPUs, SIMD lanes and GPU workgroups? |
+| [Statement termination](docs/language/statement-termination.md) | When does a line continue, and why do `{ 42i32 }` and `{ 42i32; }` agree? |
+| [ASC line boundaries](docs/compiler/line-boundaries.md) | How can the parser distinguish a tuple on the next line from a call? |
 | [Lexical structure](docs/language/lexical-structure.md#maximal-munch) | Why does maximal munch distinguish `Value<T>=x` from `Value<T> = x`? |
 | [Astra Language Coding Conventions](docs/coding-conventions.md) | How should names distinguish constants, aliases, runtime bindings and types? |
 | [Identifiers](docs/language/identifiers.md) | Which names belong to source code, the compiler, and the target ABI? |
@@ -575,7 +577,7 @@ The [tile limit experiment](experiments/README.md#tile-limits) adds a hardware c
 | Directory | What belongs here |
 | --- | --- |
 | [docs/](docs/) | Language, [standard library](docs/stdlib/README.md) and compiler design notes. Start with the [topic index](#language-design-notes). |
-| [experiments/](experiments/README.md) | Runnable prototypes for tile limits, ASIL query invalidation, AIR encoding, unsigned range iteration and multidimensional dispatch. |
+| [experiments/](experiments/README.md) | Runnable prototypes for tile limits, ASIL query invalidation, AIR encoding, unsigned range iteration, multidimensional dispatch and statement boundaries. |
 | [src/](src/README.md) | Future compiler and toolchain implementations. |
 | [tests/](tests/README.md) | Future conformance and regression tests for implemented behavior. |
 | [examples/](examples/README.md) | Example AL programs and their expected results. |

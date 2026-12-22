@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Repository layout](../README.md#repository-layout) · [Contributing](../README.md#contributing)
 
-Choose the [matrix experiments](#run-all-three), [domain dispatch and search](#domain-dispatch-and-search) or [unsigned range iteration](#unsigned-range-iteration). Each runs independently with its language's standard library. The results describe these models. The AL grammar, ASC implementation and AIR wire format remain open to revision.
+Choose the [matrix experiments](#run-all-three), [domain dispatch and search](#domain-dispatch-and-search), [statement boundaries](#statement-boundaries) or [unsigned range iteration](#unsigned-range-iteration). Each runs independently with its language's standard library. The results describe these models. The AL grammar, ASC implementation and AIR wire format remain open to revision.
 
 ## Matrix product
 
@@ -20,7 +20,7 @@ python3 experiments/air_encoding.py
 
 The first two commands report **4** and **5** passing tests. The third prints two pairs of byte counts and exits successfully after rejecting four invalid records.
 
-For a combined report on the nine matrix tests and six [domain tests](#domain-dispatch-and-search), run the following command.
+For a combined report on the nine matrix tests, six [domain tests](#domain-dispatch-and-search) and nine [boundary tests](#statement-boundaries), run the following command.
 
 ```sh
 python3 -m unittest discover -s experiments -p "*.py" -v
@@ -84,6 +84,18 @@ Expect six passing tests. A mismatch produces a nonzero exit status.
 | 1920 × 1080 points, 16 × 16 tiles | Exactly 8,160 valid groups cover all 2,073,600 pixels once, including the partial last tile row. |
 
 The model uses pure predicates, arbitrary-precision integers and explicit clipping. It does not measure hardware locality or model device synchronization, address overflow or target admission.
+
+## Statement boundaries
+
+[statement_boundaries.py](statement_boundaries.py) exercises [line termination](../docs/language/statement-termination.md) at a single token boundary. Run with Python 3.8 or later from the repository root.
+
+```sh
+python3 experiments/statement_boundaries.py -v
+```
+
+Expect nine passing tests. A mismatch produces a nonzero exit status. Cases cover maximal munch, LF and CRLF, nested comments, attribute adjacency, operator roles, calls and tuples, a lambda inside a call, control transfers, statement separators and closing braces.
+
+The experiment scans a small token subset. Each call to `at` supplies source text, the index of the next token, the [parser context](../docs/compiler/line-boundaries.md#decision-procedure) and the expected boundary decision. For example, `a >` before a line break requires an operand, while `type T = Pair<u8>` can end. A real parser must establish these roles and validate what follows. Full grammar recognition, block result typing and generated code remain future ASC work.
 
 ## Unsigned range iteration
 

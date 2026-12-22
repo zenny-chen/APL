@@ -47,6 +47,12 @@ AL has no comma operator. Use a [block expression](expressions.md#block-expressi
 
 The shift spellings leave `>>` available as two adjacent closing angle brackets. Under [maximal munch](lexical-structure.md#maximal-munch), `>>=` becomes `>` followed by `>=`. Write `>> =` to close two generic lists before assignment. The named operations express logical and arithmetic shifts directly. No third right-shift token is needed under this proposal.
 
+## Operator boundaries
+
+The [continuation table](statement-termination.md#an-operand-is-required) lists the arithmetic, bitwise, logical, comparison, assignment, shift, optional and range spellings. A recognized prefix or binary operator still needs its operand after a newline. A compound assignment requires a right-hand side. Use the full token for this decision, including `</=` and `/>=`. The [scanner](lexical-structure.md#maximal-munch) never joins operators across whitespace or comments.
+
+These rules fix spelling and statement boundaries. Operand constraints, evaluation of a compound assignment target and precise arithmetic policies remain separate operator design questions.
+
 ## Integer addition
 
 Both operands must have the same [integer type](integer-types.md). [Explicit promotion](conversions.md) before the operation changes its width. A conversion of the result leaves the addition at the original width.
@@ -131,4 +137,4 @@ This keeps the shift count in range even if both inputs to `select` are evaluate
 
 Should short-circuit evaluation be required for both binary logical operators? The examples do not rely on a particular choice.
 
-The full table of precedences, associativity, compound assignments, signed shift counts, division by zero, and signed division overflow remains open. Explicit parentheses in these examples avoid depending on a future precedence decision.
+The full precedence table, associativity, compound assignment semantics, signed shift counts, division by zero and signed division overflow remain open. Explicit parentheses in these examples avoid depending on a future precedence decision.

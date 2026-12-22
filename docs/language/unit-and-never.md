@@ -51,7 +51,7 @@ let also_completed = { signal(2u32) }
 
 Assume `write_register` returns `unit` and performs an observable write. On normal completion the two blocks write 1 and then 2. They produce identical values. ASC must preserve both writes in order.
 
-**Proposed block rules.** A normally completing block yields its final expression. An empty block or a block ending in a declaration yields `unit`. If assignment is a statement, a final assignment follows the same rule. A function declared `-> unit` may fall through at the end of a unit-valued body. The decision to permit a missing result annotation is separate.
+**Design direction.** A normally completing block yields its final expression, including when a [semicolon](statement-termination.md#block-values) follows it. An empty block or a block ending in a declaration or assignment statement yields `unit`. A function declared `-> unit` may fall through at the end of a unit-valued body. The decision to permit a missing result annotation is separate.
 
 | Source | Expected result |
 | --- | --- |
@@ -60,6 +60,9 @@ Assume `write_register` returns `unit` and performs an observable write. On norm
 | `let c = { unit }` | Infer `unit`. |
 | `let d = { 123i32 }` | Infer `i32`. |
 | `let e: unit = { 123i32 }` | Error. The block yields an integer. |
+| `let value = { 123i32; }` | Infer `i32`. |
+| `let bad: unit = { 123i32; }` | Error. The separator leaves the result intact. |
+| `let done = { calculate(); unit }` | Infer `unit` on normal completion. |
 | `let f: unit = false` | Error. A Boolean cannot supply the unit value. |
 | `status = 0u32` | Error. Assignment requires a compatible value. |
 

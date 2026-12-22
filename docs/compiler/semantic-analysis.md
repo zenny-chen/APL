@@ -16,7 +16,7 @@ Keep a source position, lexical scope ID and active configuration with each look
 
 ## Front-end sequence
 
-1. Build the syntax tree and index declaration headers, body ranges and lexical parents. Preserve inactive syntax for diagnostics.
+1. Resolve [statement boundaries](line-boundaries.md), build the syntax tree and index declaration headers, body ranges and lexical parents. Preserve inactive syntax for diagnostics.
 2. Resolve imports, ordered bindings and attribute descriptors as they become available. Evaluate reached [`@if_enabled` tests](../language/compile-time-evaluation.md#selection-rules) in source order. Merge active file groups into the enclosing scope. Only active declarations participate in the semantic view. Process earlier compile-time function bodies on demand when an initializer requires them.
 3. Resolve active signatures, canonical types, contracts and exact overload keys. Reject duplicates across transparent declaration groups. Keep position-sensitive visibility for object references inside each body.
 4. Check ordinary bodies against the resolved interfaces. Check both arms of `@comptime if` and evaluate the chosen path. Every call to an `@comptime fn` needs its body and inputs when required. Bind [forced static indices](loop-expansion.md#constant-indices) before checking dependent operations. Independent bodies can run in parallel. Track actual dependencies on constants, captures, contracts, specializations and targets.
