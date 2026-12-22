@@ -4,9 +4,9 @@
 
 Astra is a programming language and compiler design for people and AI agents working across CPUs, GPUs, NPUs, and DSPs. A developer can write a matrix product, a GPU specialist can add a tile schedule, and an editor can show a caller the function's contract without loading either implementation.
 
-> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment) and [three matrix experiments](experiments/README.md#run-all-three) use Python 3.8 or later. The [range experiment](experiments/README.md#unsigned-range-iteration) uses C++17. The Astra examples are design sketches for a future toolchain.
+> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment), [matrix experiments](experiments/README.md#run-all-three) and [domain search](experiments/README.md#domain-dispatch-and-search) use Python 3.8 or later. The [range experiment](experiments/README.md#unsigned-range-iteration) uses C++17. The Astra examples are design sketches for a future toolchain.
 
-[Design philosophy](#design-philosophy) · [Open research](#open-research-and-ai-collaboration) · [Overview](#overview) · [AL](#al-source-language) · [ASIL](#asil-semantic-interface) · [AIR](#air-intermediate-representation) · [ASC](#asc-compiler) · [Reference](#reference-experiment) · [Experiments](experiments/README.md) · [Repository layout](#repository-layout) · [Contributing](#contributing)
+[Design philosophy](#design-philosophy) · [Open research](#open-research-and-ai-collaboration) · [Overview](#overview) · [AL](#al-source-language) · [Standard library](docs/stdlib/README.md) · [ASIL](#asil-semantic-interface) · [AIR](#air-intermediate-representation) · [ASC](#asc-compiler) · [Reference](#reference-experiment) · [Experiments](experiments/README.md) · [Repository layout](#repository-layout) · [Contributing](#contributing)
 
 ## Design Philosophy
 
@@ -21,6 +21,12 @@ Astra is a programming language and compiler design for people and AI agents wor
 | Layered optimization | Write the algorithm once. Add a schedule or lower-level implementation only where it helps. |
 | Scalable verification | Scale proof effort from local checks to a machine model. Keep every mandatory guarantee at every budget. |
 | Engineering pragmatism | Weigh each feature against implementation, diagnostics, tooling and maintenance costs. Prefer one uniform rule over several special cases. |
+
+> **Preserve algorithmic intent for as long as possible.**
+>
+> Represent computations at the highest level where their semantics remain precise. Defer implementation choices until the compiler has sufficient knowledge of the target architecture, execution environment and optimization requirements.
+
+The [standard library search example](docs/stdlib/README.md#which-pixel-is-first) shows why this matters. A caller asks for the first matching pixel in row order. The GPU can visit tiles in Morton order and still return that pixel by comparing logical positions.
 
 ### Three guiding principles
 
@@ -100,6 +106,9 @@ These drafts separate current design choices from proposals and open questions. 
 | --- | --- |
 | [Source encoding](docs/compiler/source-encoding.md) | How do the IDE and compiler share UTF-8 text and map diagnostics after importing other encodings? |
 | [Characters and strings](docs/language/text.md) | What distinguishes a scalar, a code unit and a grapheme in immutable UTF-8 and UTF-16 strings? |
+| [Range values and multidimensional domains](docs/language/ranges.md) | How do strides, reversal, exact counts and coordinate order work? |
+| [Standard library](docs/stdlib/README.md) | What does an algorithm promise before ASC chooses a target implementation? |
+| [Dispatch order](docs/compiler/dispatch-order.md) | How do tiling and Morton dispatch preserve logical traversal on a particular device? |
 | [First-class SPMD](docs/language/spmd.md) | How does a logical dispatch run on scalar CPUs, SIMD lanes and GPU workgroups? |
 | [Lexical structure](docs/language/lexical-structure.md#maximal-munch) | Why does maximal munch distinguish `Value<T>=x` from `Value<T> = x`? |
 | [Astra Language Coding Conventions](docs/coding-conventions.md) | How should names distinguish constants, aliases, runtime bindings and types? |
@@ -271,7 +280,7 @@ semantic.get_schedule("F1024", "MyGPU")
 semantic.get_callers("F1024")
 ```
 
-The first query illustrates a type lookup in a graphics project. The other four refer to the matrix product. A caller review might use just the contract and callers. An optimization pass can request the algorithm and one device schedule, then inspect the target capabilities before suggesting a change.
+The first query illustrates a type lookup in a graphics project. The other four refer to the matrix product. The [search example](docs/stdlib/README.md#what-asil-exposes) shows separate algorithm and schedule responses for a standard library operation. A caller review might use just the contract and callers. An optimization pass can request the algorithm and one device schedule, then inspect the target capabilities before suggesting a change.
 
 An interactive ASIL session could expose the same information through a function handle.
 
@@ -565,8 +574,8 @@ The [tile limit experiment](experiments/README.md#tile-limits) adds a hardware c
 
 | Directory | What belongs here |
 | --- | --- |
-| [docs/](docs/) | Language and compiler design notes. Start with the [topic index](#language-design-notes). |
-| [experiments/](experiments/README.md) | Runnable prototypes for tile limits, ASIL query invalidation, AIR encoding and unsigned range iteration. |
+| [docs/](docs/) | Language, [standard library](docs/stdlib/README.md) and compiler design notes. Start with the [topic index](#language-design-notes). |
+| [experiments/](experiments/README.md) | Runnable prototypes for tile limits, ASIL query invalidation, AIR encoding, unsigned range iteration and multidimensional dispatch. |
 | [src/](src/README.md) | Future compiler and toolchain implementations. |
 | [tests/](tests/README.md) | Future conformance and regression tests for implemented behavior. |
 | [examples/](examples/README.md) | Example AL programs and their expected results. |

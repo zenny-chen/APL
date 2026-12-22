@@ -2,7 +2,7 @@
 
 [Repository layout](../README.md#repository-layout) · [Diagnostics](../docs/compiler/diagnostics.md)
 
-This directory is reserved for tests of implemented language and toolchain behavior. The current [Python experiments](../experiments/README.md#run-all-three) carry their own checks. There is no project-wide test runner yet.
+This directory is reserved for tests of implemented language and toolchain behavior. The current [reference experiments](../experiments/README.md) carry their own checks. There is no project-wide test runner yet.
 
 For each test, identify the rule or regression, give the smallest input that exercises it and state the expected value, diagnostic or observable effect. Document the command and any target requirements.
 

@@ -138,6 +138,7 @@ ASC checks the target kind, argument types, required constant values, inheritanc
 | `@range`, `@contract(range = …)` | [Value constraint](range-contracts.md) | Binding, field, parameter or result | No. Writes through aliases retain the storage obligation. |
 | `@requires` | [Contract](compile-time-evaluation.md#contracts-and-configuration) | Callable or schedule | Applies to its use |
 | `@label` | [Structured transfer](control-flow.md#structured-labels) | Loop or ordinary block | Names one enclosing target |
+| `@dispatch_order`, `@tile` | [Proposed scheduling requests](../compiler/dispatch-order.md#schedule-requests) | Dispatch or its schedule | No. Check the requested level and shape. |
 | `@unroll` | [Hint or requirement](../compiler/loop-expansion.md#unroll-forms) | Loop | No |
 | `@intrinsic` | Declaration | Function | No |
 | `@noescape`, `@borrows` | [Loan contracts](ownership.md#lifetimes-and-escape) | Function and named parameters | No |

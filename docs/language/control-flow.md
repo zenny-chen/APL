@@ -121,6 +121,8 @@ for (var i = 0u32; i < count; i += 1u32) {
 
 ### Range loops
 
+A [range value](ranges.md) can appear directly after `in`. A multidimensional domain supplies one coordinate tuple per visit. In `for (x, y) in domain` the pattern binds the two coordinates of a rank-two domain. The pattern is specific to this iteration header. The `if` and `while` binding grammar is unchanged.
+
 ```text
 for i in 0usz..<width { visit(i) }
 for i in 1u32..=4u32 { emit(i) }
@@ -128,7 +130,7 @@ for i in (0u32..<8u32).step(2u32) { emit(i) }
 for i in (0u32..<4u32).reversed() { emit(i) }
 ```
 
-Evaluate the lower bound, upper bound and any explicit step once in source order before entering the loop. This also applies to runtime expressions and empty traversals. Use compatible integer bounds with no implicit promotion. Each visit binds an immutable index of the range's element type. The default step is one. Reject a zero step before traversal, even when the range is empty.
+At construction, evaluate the lower bound, upper bound and any explicit step once in source order. This also applies to runtime expressions and empty traversals. Use compatible integer bounds with no implicit promotion. Each visit binds an immutable index of the range's element type. When iterating an already constructed range, use its captured bounds. The default step is one. Reject a zero step before traversal, even when the range is empty.
 
 For a positive step `s`, visit the mathematical values `lo + k × s` in increasing order of the nonnegative integer `k`. The two [range tokens](lexical-structure.md) determine the stopping condition.
 
