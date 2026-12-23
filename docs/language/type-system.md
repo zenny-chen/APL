@@ -88,6 +88,12 @@ These are separate questions. A value can have a known static type even when its
 
 The table describes ordinary local bindings. [File-scope objects](scope-and-visibility.md#global-initialization) require a compile-time initializer even for `var`. This does not turn the object into a `define` constant. A `let` binding fixes the pointer value. [Its access mode](pointers.md#construction-and-access) determines whether a store through it is permitted. A compiler may fold a particular `let` without making its use in a constant-only position legal.
 
+## Arrays and structs
+
+[Fixed arrays](arrays.md) include the element type and extent in their identity. `Array<Array<i32, 0>, 16>` has sixteen elements even though none of the rows contains an integer.
+
+[Named structs and classes](structs.md#named-declarations) use nominal identity. An [anonymous struct](structs.md#anonymous-signatures) has an ordered signature of member names and resolved types. A transparent alias preserves either kind of identity. For example, `type Size = struct { width: u32; height: u32 }` gives a structural type a convenient spelling.
+
 ## Resources and optional values
 
 A [resource owner](ownership.md) manages storage. A [bounded pointer](pointers.md) borrows access. A raw pointer requires explicit unsafe access. The element type, access permissions and [address space](memory-domains.md) constrain each layer of a nested pointer.

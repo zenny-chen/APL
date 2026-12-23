@@ -16,7 +16,7 @@
 | `return (x, y)` | Return one tuple value. |
 | `let (a, b) = pair` | Destructure one value into two bindings. |
 
-Commas also separate parameters, generic arguments, and array elements. These are properties of the enclosing grammar. There is no comma entry in the operator precedence table.
+Commas also separate parameters, generic arguments, [array elements](arrays.md#literals-and-extents) and [struct initializers](structs.md). These are properties of the enclosing grammar. There is no comma entry in the operator precedence table.
 
 ### A grammar fragment for pairs and larger tuples
 

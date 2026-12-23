@@ -1,0 +1,183 @@
+# Fixed arrays and initialization
+
+[Type system](type-system.md) · [Ownership](ownership.md) · [Ranges](ranges.md) · [Structs](structs.md) · [Reference cases](../../experiments/README.md#array-initialization-and-struct-identity)
+
+**Design direction.** `Array<T, N>` owns exactly N elements of type T. The element type and the nonnegative compile-time extent both participate in type identity. Use `Buffer<T>` for a dynamically sized allocation. An array retains its type at a call boundary. Borrow its elements explicitly when a [pointer](pointers.md) or slice is required.
+
+## Literals and extents
+
+```text
+let inferred = [1i32, 2i32, 3i32, 4i32]
+let annotated: Array<i32, 4> = [1, 2, 3, 4]
+let empty: Array<i32, 0> = []
+
+let short: Array<i32, 4> = [1, 2]       # Error. Two elements missing.
+let mixed = [1i32, 2u32]                 # Error. Different element types.
+let unknown = []                         # Error. No element type.
+```
+
+An array literal evaluates its elements once in source order. Infer the length from the number of entries and one common element type under the [literal rules](type-system.md#numeric-literals-and-calls). An explicit array annotation supplies the element context and requires an exact length. AL never supplies an implicit zero or promotes a typed element to reconcile a mismatch. Use [explicit filling](#prefix-and-indexed-initialization) for a shorter prefix.
+
+### Empty arrays and nesting
+
+An empty array still has a type and a value. Check the eligibility of T even when N is zero. Reject `Array<unit, N>` and `Array<never, N>` for every N under the [element stride rules](pointers.md#construction-and-access). An empty array of eligible elements can itself be an element, a parameter or a result.
+
+```text
+let row: Array<i32, 0> = []
+let rows = Array<Array<i32, 0>, 16>.repeat(row)
+
+rows.count()                 # 16usz
+rows.is_empty()              # false
+rows[15usz].count()          # 0usz
+rows[15usz].is_empty()       # true
+rows[16usz]                  # Error. Outer index out of bounds.
+rows[0usz][0usz]             # Error. No inner element.
+
+foreach item in rows { visit(item) }
+```
+
+For this example, `row` is copyable. A complete [traversal](control-flow.md) calls `visit` sixteen times. Traversing one row calls it zero times. The same distinction applies to strings. `Array<str, 0>` holds no strings, while `[""]` holds one empty string.
+
+A borrow of the outer elements spans sixteen array objects. A row exposes zero `i32` elements. Its valid empty interval is `0usz..<0usz`. A bounded element cursor for that interval has `elembnd()` equal to `(0sz, 0sz)`. It permits no load or store. In particular, `row.as_ptr().load()` can never read an integer.
+
+**Layout boundary.** Element count, logical payload and storage size are distinct. An addressable empty row used as an element must support the positive stride required by typed pointer operations. No padding or reserved storage adds a logical element. The target can eliminate unobservable storage while preserving identity, bounds and effects. The exact minimum object size, alignment and empty-view representation remain open.
+
+## Repetition and ownership
+
+```text
+let zeros = Array<i32, 1024>.repeat(0i32)
+let ids = Array<u32, 4>.repeat(next_id())
+let none_used = Array<u32, 0>.repeat(next_id())
+```
+
+`repeat(value)` takes an ordinary value argument. Evaluate it once, including at length zero. If `next_id()` returns successive `u32` values starting at one, `ids` contains four ones and the second call consumes ID 2. AL has no `[value; count]` production.
+
+For each source value let K be the number of destinations that receive it. Apply this rule **independently** to the repeated value, the fill value and each range entry.
+
+| K | Requirement |
+| --- | --- |
+| 0 | Evaluate once. Release the unused owned value under normal lifetime rules. |
+| 1 | A move into the sole slot is sufficient. |
+| Greater than 1 | Require a copyable value. Never insert an implicit `clone()`. |
+
+A move-only value cannot supply multiple slots. Where the count depends on runtime inputs, ASC needs evidence that at most one destination can use such a value. Use a generator to construct independent resources.
+
+## Generation
+
+```text
+define SQUARES = Array<usize, 16>.generate(
+    fn(i: usize) -> usize { i * i }
+)
+
+let ids = Array<u32, 4>.generate(
+    fn(i: usize) -> u32 { next_id() }
+)
+```
+
+1. Evaluate the callable expression and establish its [captures](closures.md) once, including for an empty array.
+2. Pass a `usize` index and require a result of type T. Invoke the generator once per element in ascending order from `0usz` through the last valid index. There are no invocations at N = 0.
+3. If the generator fails, stop. Release each successfully initialized element exactly once and never destroy an uninitialized slot. No partially initialized array escapes as a successful result. The general unwinding mechanism remains open.
+4. Preserve observable call order, effects and failure behavior when unrolling, vectorizing or parallelizing the computation.
+
+Starting at ID 1, this generator yields `[1u32, 2u32, 3u32, 4u32]`. It can also produce a distinct move-only owner at each index. The square table ends in `225usz`. Every initialization form can participate in [compile-time evaluation](compile-time-evaluation.md) when all required operations qualify. A constant extent alone cannot make a runtime effect legal in a `define`.
+
+A nested generator can use an explicit capture to build a two-dimensional lookup table. The inner call for row 3 produces 48 through 63.
+
+```text
+define LUT = Array<Array<usize, 16>, 16>.generate(
+    fn(y: usize) -> Array<usize, 16> {
+        Array<usize, 16>.generate(
+            fn[copy y](x: usize) -> usize { y * 16usz + x }
+        )
+    }
+)
+```
+
+## Prefix and indexed initialization
+
+```text
+let prefix = Array<i32, 8>.fill_remaining([1i32, 2i32, 3i32], 0i32)
+let selected = Array<i32, 8>.from_indexed(
+    [(5usz, 200i32), (2usz, 100i32)],
+    0i32
+)
+```
+
+| Constructor | Result |
+| --- | --- |
+| `prefix` | `[1, 2, 3, 0, 0, 0, 0, 0]` |
+| `selected` | `[0, 0, 100, 0, 0, 200, 0, 0]` |
+
+`fill_remaining(prefix, fill)` accepts a prefix of type `Array<T, M>`. Reject M > N at compile time. Place its elements in slots zero through M − 1, then use `fill` for the remaining N − M slots. An empty prefix gives the result of `repeat(fill)`. A complete prefix still evaluates `fill` once.
+
+`from_indexed(entries, fill)` accepts `Array<(usize, T), M>`. The result is a fully initialized, dense `Array<T, N>`. The indices may appear in any order. Each must be in `0usz..<N` and occur only once. Each explicit value supplies one slot. All other slots receive `fill`. These index types apply to the constructor API. General subscripting is a separate design question.
+
+### Two call shapes
+
+```text
+let a = Array<i32, 8>.from_indexed([(2usz, 100i32), (5usz, 200i32)], 0i32)
+
+let b = Array<i32, 8>.from_indexed(
+    struct {
+        entries = [(2usz, 100i32), (5usz, 200i32)],
+        fill = 0i32
+    }
+)
+```
+
+These are two [overloads](overloading.md). The first receives two positional arguments. The second receives one [anonymous struct](structs.md#anonymous-signatures) with ordered signature `struct { entries: Array<(usize, T), M>; fill: T }` for the corresponding T and M. Both produce the same elements. Reversing the two members changes the argument type. A call of the form `from_indexed(entries = xs, fill = v)` is invalid. AL has no named arguments.
+
+## Range initialization
+
+`from_ranges(entries, fill)` takes pairs of `Range<usize>` and T, followed by a fill value. Use the [range membership rules](ranges.md#integer-ranges) for half-open and closed intervals. Every selected index must be in bounds. Reject any overlap between selected sets. A valid empty interval selects nothing, and `i..=i` selects just i. A single list can mix intervals and isolated indices.
+
+```text
+define OPCODES = Array<u32, 256>.from_ranges(
+    [
+        (0x00usz..=0x1Fusz, 1u32),
+        (0x20usz..<0x40usz, 2u32),
+        (0xFFusz..=0xFFusz, 3u32)
+    ],
+    0u32
+)
+```
+
+The last entry assigns slot 255. No source-level successor of a closed upper endpoint is required. Check bounds and cardinalities without wrapping.
+
+### Evaluation and validation
+
+Evaluate entry expressions once in written order, including the bounds and value of each range, then evaluate the fill expression once. This also applies to empty intervals and complete coverage. The **placement** of the results follows the specified indices. Sorting the source expressions by destination could change their effects.
+
+```text
+let values = Array<i32, 16>.from_ranges(
+    [
+        (0usz..<4usz, next_id()),
+        (8usz..<12usz, next_id())
+    ],
+    next_id()
+)
+```
+
+Here assume a fresh `next_id() -> i32` starting at 1. Three calls produce the following array.
+
+```text
+[1, 1, 1, 1, 3, 3, 3, 3, 2, 2, 2, 2, 3, 3, 3, 3]
+```
+
+Diagnose statically known violations at compile time. Preserve checks for runtime-dependent bounds, duplicate indices and overlap before any invalid access or successful publication. A later entry cannot silently replace an earlier one. Report both conflicting entries when available. Optimization and optional diagnostics cannot weaken these obligations.
+
+| Example for N = 8 | Outcome |
+| --- | --- |
+| Indices `5usz` then `2usz` | Valid, evaluate in that order |
+| Indices `2usz` and `2usz` | Duplicate, even for equal values |
+| Index `8usz` or interval `7usz..=8usz` | Out of bounds |
+| `0usz..<4usz` and `4usz..=7usz` | Adjacent, fill evaluated once and unused |
+| `0usz..=4usz` and `4usz..<8usz` | Overlap at 4 |
+| `8usz..<8usz` | Empty, entry value evaluated once and unused |
+
+## Open questions
+
+- Settle the exact extent parameter type, general element stride guarantees and any separate payload-size query.
+- Which integer types may appear in ordinary subscripts? How does ASC check a wide or signed subscript before address calculation?
+- Settle slice syntax, multidimensional shorthand, array comparisons and the layout of empty objects. The [domain examples](ranges.md#future-array-and-slice-syntax) remain proposals.
+- Consider strided designators and an explicitly parallel generator separately. Neither changes the sequential contract above.

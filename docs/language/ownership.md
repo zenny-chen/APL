@@ -91,6 +91,8 @@ Independent element regions permit disjoint writes. Sending a view to another wo
 
 ## Allocation, access and initialization
 
+[Array constructors](arrays.md#repetition-and-ownership) count destinations separately for each source value. Moving a value can initialize one slot. Reusing it requires a copyable value. A [generator](arrays.md#generation) can produce an independent owner for each slot.
+
 A capacity of 1024 with three live elements presents three distinct facts.
 
 | Region | Example in element coordinates | Rule |
