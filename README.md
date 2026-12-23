@@ -4,7 +4,7 @@
 
 Astra is a programming language and compiler design for people and AI agents working across CPUs, GPUs, NPUs, and DSPs. A developer can write a matrix product, a GPU specialist can add a tile schedule, and an editor can show a caller the function's contract without loading either implementation.
 
-> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment), [matrix experiments](experiments/README.md#run-all-three), [domain search](experiments/README.md#domain-dispatch-and-search) and [statement boundaries](experiments/README.md#statement-boundaries) use Python 3.8 or later. The [range experiment](experiments/README.md#unsigned-range-iteration) uses C++17. The Astra examples are design sketches for a future toolchain.
+> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment), [matrix experiments](experiments/README.md#run-all-three), [domain search](experiments/README.md#domain-dispatch-and-search), [statement boundaries](experiments/README.md#statement-boundaries) and [aggregate semantics](experiments/README.md#array-initialization-and-struct-identity) use Python 3.8 or later. The [range experiment](experiments/README.md#unsigned-range-iteration) uses C++17. The Astra examples are design sketches for a future toolchain.
 
 [Design philosophy](#design-philosophy) · [Open research](#open-research-and-ai-collaboration) · [Overview](#overview) · [AL](#al-source-language) · [Standard library](docs/stdlib/README.md) · [ASIL](#asil-semantic-interface) · [AIR](#air-intermediate-representation) · [ASC](#asc-compiler) · [Reference](#reference-experiment) · [Experiments](experiments/README.md) · [Repository layout](#repository-layout) · [Contributing](#contributing)
 
@@ -27,6 +27,10 @@ Astra is a programming language and compiler design for people and AI agents wor
 > Represent computations at the highest level where their semantics remain precise. Defer implementation choices until the compiler has sufficient knowledge of the target architecture, execution environment and optimization requirements.
 
 The [standard library search example](docs/stdlib/README.md#which-pixel-is-first) shows why this matters. A caller asks for the first matching pixel in row order. The GPU can visit tiles in Morton order and still return that pixel by comparing logical positions.
+
+> **A type shall not require a globally visible name merely to possess a well-defined identity.**
+
+A function can return an [anonymous struct](docs/language/structs.md#function-interfaces) such as `struct { sin: f32; cos: f32 }`. Callers get named fields and an exact type without adding an auxiliary declaration to the module's public namespace.
 
 ### Three guiding principles
 
@@ -119,6 +123,8 @@ These drafts separate current design choices from proposals and open questions. 
 | [Attributes](docs/language/attributes.md) | How do file defaults, declaration groups and lexical overrides compose? |
 | [Comments](docs/language/comments.md) | How do line comments and nested blocks interact? |
 | [Type system](docs/language/type-system.md) | What is a Boolean, and when does the width of an intermediate result matter? |
+| [Fixed arrays and initialization](docs/language/arrays.md) | How many times does a repeated expression run? How do indexed and range initializers cover an array? |
+| [Structs and type identity](docs/language/structs.md) | When does field order determine identity? Which struct decisions remain open? |
 | [Pointers](docs/language/pointers.md) | How do signed offsets, one-past cursors, casts and raw addresses affect a pointer's authority? |
 | [Ownership and initialization](docs/language/ownership.md) | Who releases storage, how long does a loan last and which elements are live? |
 | [Optional values](docs/language/optional.md) | How do absence, raw null, matching and ownership interact? |
@@ -283,6 +289,8 @@ semantic.get_callers("F1024")
 ```
 
 The first query illustrates a type lookup in a graphics project. The other four refer to the matrix product. The [search example](docs/stdlib/README.md#what-asil-exposes) shows separate algorithm and schedule responses for a standard library operation. A caller review might use just the contract and callers. An optimization pass can request the algorithm and one device schedule, then inspect the target capabilities before suggesting a change.
+
+The [aggregate type example](docs/compiler/semantic-analysis.md#aggregate-types-and-initializers) shows how a query expands an interned anonymous type without adding a source name.
 
 An interactive ASIL session could expose the same information through a function handle.
 
@@ -577,7 +585,7 @@ The [tile limit experiment](experiments/README.md#tile-limits) adds a hardware c
 | Directory | What belongs here |
 | --- | --- |
 | [docs/](docs/) | Language, [standard library](docs/stdlib/README.md) and compiler design notes. Start with the [topic index](#language-design-notes). |
-| [experiments/](experiments/README.md) | Runnable prototypes for tile limits, ASIL query invalidation, AIR encoding, unsigned range iteration, multidimensional dispatch and statement boundaries. |
+| [experiments/](experiments/README.md) | Runnable prototypes for tile limits, ASIL query invalidation, AIR encoding, unsigned range iteration, multidimensional dispatch, statement boundaries and aggregate semantics. |
 | [src/](src/README.md) | Future compiler and toolchain implementations. |
 | [tests/](tests/README.md) | Future conformance and regression tests for implemented behavior. |
 | [examples/](examples/README.md) | Example AL programs and their expected results. |

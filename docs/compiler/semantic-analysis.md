@@ -24,6 +24,24 @@ Keep a source position, lexical scope ID and active configuration with each look
 
 These stages can interleave. A later discovery cannot repair an earlier unavailable value. On a cycle in required evaluation, report the dependency path and the originating requirement. Ordinary mutual recursion alone is legal.
 
+## Aggregate types and initializers
+
+**Type interning.** Build the [anonymous signature](../language/structs.md#anonymous-signatures) from ordered pairs of member names and resolved types. Expand transparent aliases recursively and carry nominal declaration identities through nested fields. Intern equal signatures once per semantic context. Keep source spans and alias spellings at the use sites. A possible ASIL view is shown below.
+
+```text
+T1042 = struct { width: u32; height: u32 }
+F2031 = fn(T1042) -> bool
+F2032 = fn(u32, u32) -> T1042
+```
+
+`semantic.get_type("T1042")` expands the type within that snapshot. IntelliSense should show the inferred ordered signature and offer members on a value without creating a module symbol. On import, resolve nominal references and compare canonical content across tables. Recheck dependent interfaces when a public result changes field order. Track target layout and [ABI lowering](calling-conventions.md) independently of semantic identity.
+
+**Evaluation and placement.** For a named struct, record field bindings separately from expression order. For an anonymous literal, retain that order in the type as well. Diagnostics can display both signatures and point to the first mismatching field. Avoid automatically reordering effectful initializers to silence a mismatch.
+
+AIR-H can share a representation for [array filling](../language/arrays.md#evaluation-and-validation). Keep an ordered list of evaluated sources and a mapping from each source to its destination set. Repetition covers all slots. A prefix, singleton indices or ranges select explicit slots, with the fill value covering their complement. Validate bounds, disjointness and copy requirements. Preserve source effects even for a set with zero destinations. Track live slots for cleanup on failure.
+
+ASC can use constant data, stores, a vector broadcast or a device fill when the representation and observable behavior permit it. A byte fill needs a valid repeated byte pattern. A generator has a separate ordered invocation contract. Prove equivalence before grouping calls or changing their order.
+
 ## Control-flow analysis
 
 Resolve each transfer within its callable. Record the target construct, destination (exit, test, update or advance) and the scopes crossed. A switch does not push a loop target. Track the activation of each [cleanup](../language/defer.md#cleanup-order) on the path that registered it. Preserve a return value before walking cleanup edges. Use the same rules for compile-time execution, AIR generation and [IDE navigation](diagnostics.md#control-targets-and-evaluation-failures).

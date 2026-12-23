@@ -27,6 +27,10 @@ The modules and call spellings below are design proposals. This repository curre
 
 These groupings allow existing built-ins to keep their AL spellings. The module and import design will determine how library names become visible.
 
+## Array construction
+
+[Fixed arrays](../language/arrays.md) provide `repeat`, `generate`, `fill_remaining`, `from_indexed` and `from_ranges`. All construct complete arrays. Index and range lists describe the inputs to construction. The result still has N elements. The [reference cases](../../experiments/README.md#array-initialization-and-struct-identity) make the observable evaluation counts explicit.
+
 ## Algorithm contracts
 
 ```text

@@ -15,7 +15,7 @@
 | `ptr<T>?` | Absence or a bounded pointer | Establish presence before using the pointer |
 | `rawptr<T>` | Target address, possibly `null` | Explicit `unsafe` for raw memory access and evidence for any safe re-entry |
 
-Arrays use indexing and never decay implicitly. A borrow from a container refers to its elements. Borrowing the array object itself gives a different type. `Array<ptr<i32>, 8>` holds eight pointers. `ptr<Array<i32, 8>>` points to an entire array and one step spans that array. The complete array grammar is a separate design task.
+Arrays use indexing and never decay implicitly. A borrow from a container refers to its elements. Borrowing the array object itself gives a different type. `Array<ptr<i32>, 8>` holds eight pointers. `ptr<Array<i32, 8>>` points to an entire array and one step spans that array. See [empty arrays and nesting](arrays.md#empty-arrays-and-nesting) for the distinction between a zero-element view and an array object.
 
 ## Construction and access
 
@@ -40,7 +40,7 @@ Use `ptr<T, Access, Space, Exclusivity>` to express independent constraints. The
 
 A `write` pointer cannot perform ordinary loads. `as_mut_ptr()` requires mutable access to the source. A read-only path does not freeze the allocation. An immutable storage guarantee forbids all writes during its stated interval, including writes through other mappings.
 
-`ptr<T>`, `Array<T, N>`, `Slice<T>`, `MutSlice<T>` and `Buffer<T>` require a positive element stride and an eligible object type. Reject `ptr<unit>`, `ptr<never>` and `Array<unit, N>` even when N is zero. A `unit` binding has no address. [Raw byte addressing](#raw-addresses-and-foreign-storage) remains available.
+`ptr<T>`, `Array<T, N>`, `Slice<T>`, `MutSlice<T>` and `Buffer<T>` require a positive element stride and an eligible object type. Reject `ptr<unit>`, `ptr<never>`, `Array<unit, N>` and `Array<never, N>` even when N is zero. A `unit` binding has no address. [Raw byte addressing](#raw-addresses-and-foreign-storage) remains available.
 
 ## Position and bounds
 

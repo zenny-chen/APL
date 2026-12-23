@@ -8,6 +8,8 @@ File-level named functions support [forward calls and mutual recursion](scope-an
 
 ## From declaration to call
 
+Calls use positional arguments only. AL has no named arguments. ASIL retains declaration parameter names for documentation and IDE inlay hints. Renaming a parameter alone leaves positional calls intact. An [anonymous struct](structs.md#function-interfaces) can supply named fields inside **one** argument.
+
 ```text
 fn funcA(x: i32, y: f32) -> bool {
     return x > 0i32 && y > 0.0f32

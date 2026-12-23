@@ -157,7 +157,7 @@ let opaque: rawptr<unit> = null      # Valid opaque raw address
 let present: unit? = some(unit)      # Distinct from none
 ```
 
-[Typed pointers and element containers](pointers.md#construction-and-access) require a positive stride. Reject `Array<unit, N>` and `ptr<unit>`. Use `offset_bytes` on a valid [opaque raw address](pointers.md#raw-addresses-and-foreign-storage). [Optional](optional.md) can distinguish two states even when the payload occupies zero bytes.
+[Typed pointers and element containers](pointers.md#construction-and-access) require a positive stride. Reject `Array<unit, N>`, `Array<never, N>` and `ptr<unit>`. A [zero-length array](arrays.md#empty-arrays-and-nesting) of eligible elements can itself be an element. Use `offset_bytes` on a valid [opaque raw address](pointers.md#raw-addresses-and-foreign-storage). [Optional](optional.md) can distinguish two states even when the payload occupies zero bytes.
 
 The [ABI lowering rules](../compiler/calling-conventions.md#preserving-source-semantics) preserve the distinction between `run()` and `run(unit)` after argument storage disappears. A zero-sized object can still have a value. No object can contain a valid value of type `never`.
 

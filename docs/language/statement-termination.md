@@ -109,6 +109,7 @@ let result = (
 | `,` in a list or case alternatives | Continue the enclosing list grammar. AL has no comma expression. |
 | `.` after a receiver or path segment | Member or next path component |
 | `let`, `var`, `define`, `type`, `fn`, `pub` | Binding, definition, signature, lambda or declaration as required by the production |
+| `struct` | Named declaration or anonymous type or value body, according to context |
 | `module`, `import` | Module or import path |
 | `if`, `while`, `else`, `do` | Required condition, branch or body |
 | `for`, `foreach`, `in` | Loop header, traversal source or body |
@@ -146,6 +147,8 @@ let result = transform(
 ```
 
 The newline following `2i32` ends the local declaration. The newline between the lambda's closing brace and `)` is within the outer argument list.
+
+A [struct](structs.md) type or declaration uses declaration boundaries between members, as in `struct { x: i32; y: i32 }`. A value initializer uses a comma-separated list, as in `struct { x = 1i32, y = 2i32 }`. Neither a newline nor `;` replaces a required comma. [Array repetition](arrays.md#repetition-and-ownership) uses an ordinary call.
 
 ### Context-dependent tokens
 

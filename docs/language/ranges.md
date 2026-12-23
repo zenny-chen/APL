@@ -149,6 +149,10 @@ For a complete 4 × 4 example, read each row from X = 0 to X = 3. The values are
 | 2 | 8, 9, 10, 11 | 8, 9, 12, 13 |
 | 3 | 12, 13, 14, 15 | 10, 11, 14, 15 |
 
+### Array designators
+
+[Range initialization](arrays.md#range-initialization) assigns one value to each selected interval of indices. `i..=i` selects a single slot, while `i..<i` selects none. Adjacent half-open intervals are disjoint. Two closed intervals sharing an endpoint overlap there.
+
 ### Future array and slice syntax
 
 ```text

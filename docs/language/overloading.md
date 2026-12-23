@@ -33,6 +33,8 @@ Each row describes an independent pair of declarations in the same scope. Assume
 | `f(i32)` | `f(i32, f32)` | Distinct arity |
 | `f(i32, f32)` | `f(f32, i32)` | Distinct order |
 | `f((i32, f32))` | `f(i32, f32)` | One pair versus two arguments |
+| `f(struct { x: i32; y: i32 })` | `f(struct { y: i32; x: i32 })` | Distinct [ordered signatures](structs.md#anonymous-signatures) |
+| `from_indexed(E, T)` | `from_indexed(struct { entries: E; fill: T })` | Two [call shapes](arrays.md#two-call-shapes) for entry array type E and element type T |
 | `run()` | `run(unit)` | Distinct even if both use zero physical argument bytes |
 | `f(x: i32)` | `f(y: i32)` | Duplicate key |
 | `load(Index)` | `load(u32)` | Duplicate after alias expansion |
