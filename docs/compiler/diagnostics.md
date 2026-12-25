@@ -140,6 +140,43 @@ Point to the actual loop header, even across nested switches. An IDE can highlig
 
 For required evaluation, identify the request site, the dependency or failing precondition and the evaluator call chain. Distinguish a runtime input from a mutable evaluator local in a static test. For the latter, suggest an ordinary `if` inside the evaluation. For [resource limits](loop-expansion.md#resource-limits), show the budget, consumption, nested source locations and whether a smaller factor would preserve legality. Never suggest partial expansion for a required constant index.
 
+## Integer truncation in array indices
+
+[Array access](../language/arrays.md#index-values) uses the value produced by AL. The optional truncation warning explains how source code arrived at that value. Keep three decisions separate.
+
+1. Check literal representability in the type fixed by its suffix or permitted context. Reject `256u8` even inside a cast or an optional lookup. A smaller target size never silently wraps an oversized literal.
+2. Evaluate the typed expression. For an explicit integer conversion of a literal that changes its mathematical value by wrapping, an analyzer may show the original value, destination type, result and conversion span. Account for the selected target and configuration when resolving `usize`. A conversion that preserves the value needs no warning on width alone.
+3. Apply the access policy to the final index. Diagnose a known invalid subscript, guard a dynamic subscript when necessary, or return `none` for an out-of-range optional lookup. Do not issue a truncation warning merely because arithmetic such as remainder, masking or wrapping addition produced a smaller result. Do not let an advisory hide a mandatory error.
+
+Assume 256 elements and valid surrounding types.
+
+| Source | Result | Diagnostic |
+| --- | --- | --- |
+| `data[u8(257u32)]` | Slot 1 | Optional truncation warning |
+| `data[257u32 % 256u32]` | Slot 1 | None |
+| `data[1024u32 & 255u32]` | Slot 0 | None |
+| `data[255u8 + 1u8]` | Slot 0 | No index truncation warning |
+| `data[300u32 % 512u32]` | Index 300 | Bounds error |
+| `data[4294967297usz]` on a 32-bit size target | Invalid literal | Representability error |
+| `data[usize(4294967297u64)]` on a 32-bit size target | Slot 1 | Optional truncation warning |
+| Same conversion on a 64-bit size target | Index 4294967297 | Bounds error |
+
+```text
+warning: conversion of 257u32 to u8 wraps to 1
+note: the resulting index 1 is valid for an array of length 256
+```
+
+Decide the advisory on the typed source before constant folding, or retain the source span, original typed operand, conversion kind and result. The first two examples can produce identical AIR constants. Reconstructing intent from the constant would misdiagnose one of them. For fixed source, target and warning settings, the result must be stable across optimization levels. Optional tracing of integer wrap is independent.
+
+An illegal move from a fixed array needs a different diagnostic. Point to the owner and suggest [borrowing or replacement](../programming_guide/array-borrows.md).
+
+```text
+error: cannot read a noncopyable array element by value
+note: the element type is Buffer<u8>
+help: use get(i) for a shared borrow or get_mut(i) for a writable borrow
+help: use replace(i, value) to transfer the previous owner
+```
+
 ## ASC Runtime Diagnostics
 
 **Design direction.** AL safety obligations apply in every build. [Verification budgets](memory-verification.md#verification-budgets) affect how much ASC tries to prove. Runtime diagnostics control optional instrumentation and the detail of failure reports. Disabling instrumentation cannot remove a required check, change arithmetic or authorize an access.

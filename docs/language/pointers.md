@@ -74,6 +74,8 @@ For input values 10 through 17 this returns 17. The source pointer keeps its pos
 
 `offset(n)` computes O + n × S without changing B or E. Given element bounds (l, u), movement accepts l ≤ n ≤ u. A load at that displacement requires l ≤ n < u. Reject `q.offset(-3sz)` before any load. The sole element movement spelling is `offset`. Negative values move backward. For exclusive access see [reborrowing](ownership.md#reborrowing-and-splitting).
 
+A successful [array element lookup](arrays.md#same-location-different-bounds) borrows one slot. A whole-array borrow moved to the same position retains its wider bounds.
+
 A one-past pointer retains provenance and can move back. An empty view has bounds (0, 0), accepts only a zero displacement and never grants element access. Neither case means `none`. Proposed queries `is_begin()`, `is_end()` and `is_empty()` test the cursor against B, the cursor against E, and B against E respectively.
 
 All size products, conversions, endpoint calculations and differences used for safety are checked in mathematical integers before materializing machine values. Reject an unrepresentable result. Ordinary AL wrapping arithmetic cannot establish validity. A target profile must specify the largest representable span. Never truncate a bound to fit a narrower address space.
