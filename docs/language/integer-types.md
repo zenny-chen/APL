@@ -77,7 +77,7 @@ All three queries use the selected target during [compile-time evaluation](compi
 | `bytewidth(T)` | Object size in eight-bit bytes, including padding, like `sizeof` | 4 |
 | `alignof(T)` | Required object alignment in bytes | 4 |
 
-For a standalone integer object, `bytewidth(T) >= ceil(bitwidth(T) / 8)`. The target layout supplies the actual size and alignment independently. The 4-byte layout above is illustrative. A packed stream of 24-bit samples can still use three bytes per sample.
+An [object alignment query](alignment.md#static-alignment-queries) can reflect stronger placement than `alignof(T)`. For a standalone integer object, `bytewidth(T) >= ceil(bitwidth(T) / 8)`. The target layout supplies the actual size and alignment independently. The 4-byte layout above is illustrative. A packed stream of 24-bit samples can still use three bytes per sample.
 
 A familiar ABI example is the 80-bit x87 extended format. A 12-byte object on i386 and a 16-byte object on AMD64 can carry the same 80-bit encoding. These examples describe System V layouts and make no commitment to an AL extended floating-point type.
 

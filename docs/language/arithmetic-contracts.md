@@ -121,7 +121,7 @@ let (value, flags) = div.with_flags(a, b)
 let invalid_lanes = subgroup.ballot(flags.invalid)
 ```
 
-The vote must satisfy subgroup participation rules. Do not silently unwind a lane past a required barrier. Exception types, handlers, resumption, precise trap behavior and device support remain separate work. Compile-time assertions, runtime assertions and `dbg_brk()` also have separate debugging semantics.
+The vote must satisfy subgroup participation rules. Do not silently unwind a lane past a required barrier. Exception types, handlers, resumption, precise trap behavior and device support remain separate work. [Static assertions](compile-time-evaluation.md#static-assertions) are checked at compile time. Runtime assertions and `dbg_brk()` remain separate debugging work.
 
 ## Mixed precision and reproducibility
 

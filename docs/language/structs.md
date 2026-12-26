@@ -33,6 +33,8 @@ let descriptor = TextureDescriptor {
 
 Assume the corresponding type and format are in scope. Member designators belong to the struct initializer. Function calls remain [positional](functions.md#from-declaration-to-call).
 
+A type name and an object name answer independent questions. Both named and anonymous struct results obey the [temporary lifetime rules](temporary-objects.md). A view in a field cannot extend the lifetime of the storage it references.
+
 ## Anonymous signatures
 
 **An anonymous struct initializer simultaneously constructs a value and defines its structural type.** Its ordered members supply the implicit signature `struct { member0: Type0; member1: Type1 }`. Compare the resolved types, including any nested aggregate structure.

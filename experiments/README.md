@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Repository layout](../README.md#repository-layout) · [Contributing](../README.md#contributing)
 
-Choose the [matrix experiments](#run-all-three), [domain dispatch and search](#domain-dispatch-and-search), [statement boundaries](#statement-boundaries), [aggregate semantics](#array-initialization-and-struct-identity), [array access](#array-access) or [unsigned range iteration](#unsigned-range-iteration). Each runs independently with its language's standard library. The results describe these models. The AL grammar, ASC implementation and AIR wire format remain open to revision.
+Choose the [matrix experiments](#run-all-three), [domain dispatch and search](#domain-dispatch-and-search), [statement boundaries](#statement-boundaries), [aggregate semantics](#array-initialization-and-struct-identity), [array access](#array-access), [array lifetimes](#array-values-and-lifetimes) or [unsigned range iteration](#unsigned-range-iteration). Each runs independently with its language's standard library. The results describe these models. The AL grammar, ASC implementation and AIR wire format remain open to revision.
 
 ## Matrix product
 
@@ -122,6 +122,18 @@ Expect seven passing tests. A mismatch produces a nonzero status. For each signe
 At length 256, the integer 4294967297 must fail a direct access while its explicit conversion to `u32` selects slot 1. An element loan at position 5 cannot read position 6 even when the cursor obtained through the whole array can. Additional cases cover diagnostic provenance, empty lookups, side effects, byte displacements and replacement failure.
 
 The model assumes resolved source operations and one live backing allocation per cursor example. It tests observable decisions. Checking real ASC diagnostics across optimization levels, proving loan lifetimes and inspecting generated instructions require a compiler implementation.
+
+## Array values and lifetimes
+
+[array_lifetimes.py](array_lifetimes.py) tests the [fixed-array rules](../docs/language/arrays.md#whole-array-values), [cleanup boundaries](../docs/language/temporary-objects.md) and [input leases](../docs/language/escape.md#staged-completion). Run from the repository root with Python 3.8 or later.
+
+```sh
+python3 experiments/array_lifetimes.py -v
+```
+
+Expect ten passing tests and nonzero status on a mismatch. A 33 × 9 matrix with a 64-byte base and four-byte elements gives the last element 32-byte alignment with only four bytes left. `[0, 9]` must fail even though `[1, 0]` is legal. The traversal cases enumerate early exits and ownership transfers for lengths zero through eight.
+
+A source may be reused after a verified DMA release while the kernel still holds its private copy. Add an overlapping second reader and the same overwrite must fail. A timeout or a release observed only in a later statement cannot cover a temporary's cleanup. The Python traces use resolved types, known aliases, mapped storage and supplied event evidence. They do not parse AL, test a real device or verify the target's cache protocol.
 
 ## Unsigned range iteration
 

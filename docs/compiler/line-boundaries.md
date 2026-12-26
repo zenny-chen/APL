@@ -49,6 +49,8 @@ At a line break, use the following order. A continuation always checks that the 
 5. Continue a valid receiver with a leading standalone `.`. The tokens `..<` and `..=` do not qualify. A leading `(` or `[` cannot turn a complete preceding expression into a call or subscript.
 6. Otherwise finish the complete item. Check that the next token starts a legal item or closes the list. An independent expression such as `-b` may be legal and still merit a warning.
 
+Inside a parameter or argument list, `ref` and `ref mut` require their [type or operand](../language/functions.md#parameter-modes). A `static_assert` statement requires its parenthesized condition. These use steps 1 and 3 without new separator tokens. After a complete item, record its full-expression boundary for [temporary cleanup](../language/temporary-objects.md#where-cleanup-happens). Never schedule destruction from the physical newline alone.
+
 This procedure uses the parser's existing state and one significant token of lookahead for a line decision. It does not settle the independent [generic-call ambiguity](../language/lexical-structure.md#open-questions-for-the-parser). A raw delimiter count alone misses nested statement lists.
 
 ## Block lowering

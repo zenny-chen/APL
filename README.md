@@ -4,7 +4,7 @@
 
 Astra is a programming language and compiler design for people and AI agents working across CPUs, GPUs, NPUs, and DSPs. A developer can write a matrix product, a GPU specialist can add a tile schedule, and an editor can show a caller the function's contract without loading either implementation.
 
-> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment), [matrix experiments](experiments/README.md#run-all-three), [domain search](experiments/README.md#domain-dispatch-and-search), [statement boundaries](experiments/README.md#statement-boundaries), [aggregate semantics](experiments/README.md#array-initialization-and-struct-identity) and [array access](experiments/README.md#array-access) use Python 3.8 or later. The [range experiment](experiments/README.md#unsigned-range-iteration) uses C++17. The Astra examples are design sketches for a future toolchain.
+> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment), [matrix experiments](experiments/README.md#run-all-three), [domain search](experiments/README.md#domain-dispatch-and-search), [statement boundaries](experiments/README.md#statement-boundaries), [aggregate semantics](experiments/README.md#array-initialization-and-struct-identity), [array access](experiments/README.md#array-access) and [array lifetimes](experiments/README.md#array-values-and-lifetimes) use Python 3.8 or later. The [range experiment](experiments/README.md#unsigned-range-iteration) uses C++17. The Astra examples are design sketches for a future toolchain.
 
 [Design philosophy](#design-philosophy) · [Open research](#open-research-and-ai-collaboration) · [Overview](#overview) · [AL](#al-source-language) · [Standard library](docs/stdlib/README.md) · [ASIL](#asil-semantic-interface) · [AIR](#air-intermediate-representation) · [ASC](#asc-compiler) · [Reference](#reference-experiment) · [Experiments](experiments/README.md) · [Repository layout](#repository-layout) · [Contributing](#contributing)
 
@@ -33,6 +33,18 @@ The [standard library search example](docs/stdlib/README.md#which-pixel-is-first
 > **A type shall not require a globally visible name merely to possess a well-defined identity.**
 
 A function can return an [anonymous struct](docs/language/structs.md#function-interfaces) such as `struct { sin: f32; cos: f32 }`. Callers get named fields and an exact type without adding an auxiliary declaration to the module's public namespace.
+
+> **An array is a value whose type preserves its shape and whose ownership follows its elements.**
+
+[Array values](docs/language/arrays.md#whole-array-values) retain their shape when passed in registers or through a hidden address. A zero extent changes the number of elements without changing how copyability is determined.
+
+> **Temporary objects obey the same ownership, borrowing, and safety rules as named objects. The absence of a name shall never imply the absence of an owner.**
+
+A [temporary array](docs/language/temporary-objects.md#calling-with-an-array-literal) can back a pointer for an entire call chain. Saving the pointer alone cannot keep the array alive.
+
+> **The lifetime of a borrow shall cover every possible use of the referenced storage, regardless of which processor, thread, or asynchronous execution agent performs the access.**
+
+A [DMA copy](docs/language/escape.md#staged-completion) can release its source while a GPU still computes on the private copy. That distinction lets the CPU safely prepare the next input early.
 
 ### Three guiding principles
 
@@ -126,6 +138,11 @@ These drafts separate current design choices from proposals and open questions. 
 | [Comments](docs/language/comments.md) | How do line comments and nested blocks interact? |
 | [Type system](docs/language/type-system.md) | What is a Boolean, and when does the width of an intermediate result matter? |
 | [Fixed arrays and initialization](docs/language/arrays.md) | How many times does a repeated expression run? How do indexed and range initializers cover an array? |
+| [Array values and shape](docs/language/arrays.md#whole-array-values) | What moves during traversal? When do two multidimensional arrays compare equal? |
+| [Parameter modes](docs/language/functions.md#parameter-modes) | How do `ref` and `ref mut` affect a call, function type and overload key? |
+| [Storage layout](docs/language/alignment.md) and [static assertions](docs/language/compile-time-evaluation.md#static-assertions) | How much space does an empty row occupy? What can a schedule assume about alignment? |
+| [Temporary objects](docs/language/temporary-objects.md) | Which expression or traversal owns the backing array? |
+| [Escape contracts](docs/language/escape.md) | Which uses can outlive a call? When can the CPU reuse an input? |
 | [Array indices and element access](docs/language/arrays.md#index-values) | Which value is checked after conversion? What does a one-element loan permit? |
 | [Structs and type identity](docs/language/structs.md) | When does field order determine identity? Which struct decisions remain open? |
 | [Pointers](docs/language/pointers.md) | How do signed offsets, one-past cursors, casts and raw addresses affect a pointer's authority? |
@@ -169,11 +186,11 @@ The following example gives the name `matmul` to a computation and specifies its
 module demo.linalg
 
 pub fn matmul<M, N, K>(
-    A: read tensor<f16, M, K>,
-    B: read tensor<f16, K, N>
+    A: ref tensor<f16, M, K>,
+    B: ref tensor<f16, K, N>
 ) -> tensor<f32, M, N>
 contract {
-    requires M >= 0 and N >= 0 and K >= 0
+    requires M >= 0 && N >= 0 && K >= 0
     effects pure
     result fresh
     reduction_order ascending(k)
@@ -188,7 +205,7 @@ algorithm {
 }
 ```
 
-Here `M`, `N`, and `K` are dimension parameters. The same `K` occurs in both inputs. Each [half-open range](docs/language/control-flow.md#range-loops) uses `..<` to exclude the dimension itself. Each output starts at zero, so a product with `K = 0` returns an `M × N` tensor of zeros. An empty output dimension gives an empty tensor of the declared shape.
+Both inputs use [shared borrows](docs/language/functions.md#passing-a-view). Here `M`, `N`, and `K` are dimension parameters. The same `K` occurs in both inputs. Each [half-open range](docs/language/control-flow.md#range-loops) uses `..<` to exclude the dimension itself. Each output starts at zero, so a product with `K = 0` returns an `M × N` tensor of zeros. An empty output dimension gives an empty tensor of the declared shape.
 
 The [arithmetic contract](docs/language/arithmetic-contracts.md#fused-multiply-add) keeps the product and sum separate. The contract deliberately makes reduction order observable. ASC may compute different output elements in parallel. Splitting a single dot product into independent partial sums and combining them in a tree would require separate justification. A faster mode cannot silently relax this rule.
 
@@ -208,7 +225,7 @@ schedule demo.linalg.matmul for MyGPU {
     tile (i, j) by (16, 16)
     map tile to workgroup
     map (i.inner, j.inner) to local_id.yx
-    guard i < M and j < N
+    guard i < M && j < N
     keep_order k
 }
 ```
@@ -224,19 +241,19 @@ module demo.inference
 import demo.linalg.matmul
 
 pub fn project<B, D, H>(
-    X: read tensor<f16, B, D>,
-    W: read tensor<f16, D, H>
+    X: ref tensor<f16, B, D>,
+    W: ref tensor<f16, D, H>
 ) -> tensor<f32, B, H>
 algorithm {
-    return matmul(X, W)
+    return matmul(ref X, ref W)
 }
 ```
 
-For `project(X, W)` with shapes `[4, 64]` and `[64, 8]`, the type checker infers `B = 4`, `D = 64`, and `H = 8`. Replacing the second argument with a `[32, 8]` tensor should produce a diagnostic at the call site.
+For `project(ref X, ref W)` with shapes `[4, 64]` and `[64, 8]`, the type checker infers `B = 4`, `D = 64`, and `H = 8`. Replacing the second argument with a `[32, 8]` tensor should produce a diagnostic at the call site.
 
 ```text
-project(X, W)
-           ^
+project(ref X, ref W)
+                   ^
 Dimension mismatch in W, axis 0
     expected 64 from X, axis 1
     received 32
@@ -254,7 +271,7 @@ An agent reviewing the caller could start with just this ASIL declaration. The i
 
 ```text
 @F1024 rev 42
-fn matmul<M,N,K>(A: read tensor<f16,M,K>, B: read tensor<f16,K,N>)
+fn matmul<M,N,K>(A: ref tensor<f16,M,K>, B: ref tensor<f16,K,N>)
     -> tensor<f32,M,N>
     pure fresh contract @C1024 algorithm @A1024 schedules [CPU, MyGPU]
 ```
@@ -267,10 +284,10 @@ Here is one proposed JSON projection of an ASIL response for Demo 1. JSON makes 
   "revision": 42,
   "name": "demo.linalg.matmul",
   "params": ["M", "N", "K"],
-  "inputs": {
-    "A": "read tensor<f16,M,K>",
-    "B": "read tensor<f16,K,N>"
-  },
+  "inputs": [
+    {"name": "A", "mode": "ref", "type": "tensor<f16,M,K>"},
+    {"name": "B", "mode": "ref", "type": "tensor<f16,K,N>"}
+  ],
   "result": "tensor<f32,M,N>",
   "effects": ["pure", "fresh_result"],
   "contract_ref": "C1024",
@@ -300,7 +317,7 @@ An interactive ASIL session could expose the same information through a function
 ```text
 >>> f = semantic.function("F1024", revision=42)
 >>> f.signature()
-(read f16[M,K], read f16[K,N]) -> f32[M,N]
+(ref f16[M,K], ref f16[K,N]) -> f32[M,N]
 >>> f.callers()
 [demo.inference.project]
 >>> f.schedule("MyGPU")
@@ -341,7 +358,7 @@ An ASIL interpreter could execute queries and evaluate a resolved, supported alg
 f32([[58, 64], [139, 154]])
 ```
 
-Evaluation first resolves `A1024`, `C1024`, and any required definitions. If only a declaration is available, the evaluator should identify the missing body. Device-only operations require an interpreter model or a compatible execution backend.
+The interactive client binds the values according to the ASIL signature. An AL source call spells both `ref` markers. Evaluation first resolves `A1024`, `C1024`, and any required definitions. If only a declaration is available, the evaluator should identify the missing body. Device-only operations require an interpreter model or a compatible execution backend.
 
 ### Editing and invalidation
 
@@ -367,7 +384,7 @@ AIR preserves operations at the level where a backend can still make a useful de
 | AIR-M · Middle level | Iteration spaces, parallelism, vectors, tiles, memory spaces, and synchronization | Assign work, plan data movement, and handle edges |
 | AIR-L · Low level | Scalar static single assignment (SSA), basic blocks, control flow, and explicit memory operations | Legalize instructions and hand code to a low-level backend |
 
-The following excerpts use illustrative AIR Text. The contract reference travels with the operation until its requirements have been implemented or discharged by a check.
+The following excerpts use illustrative AIR Text. They show the computation inside the borrowed call. The enclosing function retains both input loans and their lifetimes. The contract reference travels with the operation until its requirements have been implemented or discharged by a check.
 
 **AIR-H** retains a named matrix operation. A backend can match it to a hardware primitive if that primitive meets the contract.
 
@@ -594,7 +611,7 @@ The [tile limit experiment](experiments/README.md#tile-limits) adds a hardware c
 | [docs/](docs/) | Language, [standard library](docs/stdlib/README.md) and compiler design notes. Start with the [topic index](#language-design-notes). |
 | [docs/programming_guide/](docs/programming_guide/README.md) | Task-oriented AL examples and expected results. |
 | [docs/reference_manual/](docs/reference_manual/README.md) | ASC implementation decisions, proofs and regression cases. |
-| [experiments/](experiments/README.md) | Runnable prototypes for tile limits, ASIL query invalidation, AIR encoding, unsigned range iteration, multidimensional dispatch, statement boundaries, aggregate semantics and array access. |
+| [experiments/](experiments/README.md) | Runnable prototypes for tile limits, ASIL query invalidation, AIR encoding, unsigned range iteration, multidimensional dispatch, statement boundaries, aggregate semantics, array access and borrow lifetimes. |
 | [src/](src/README.md) | Future compiler and toolchain implementations. |
 | [tests/](tests/README.md) | Future conformance and regression tests for implemented behavior. |
 | [examples/](examples/README.md) | Example AL programs and their expected results. |

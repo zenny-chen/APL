@@ -63,7 +63,7 @@ let callback = fn[copy threshold, ref config, ref mut counter](x: i32) -> bool {
 let accepted = callback(150i32)
 ```
 
-Assume `threshold: i32` and `config.enabled: bool`. With a threshold of 100 and an enabled configuration, the call yields `true` and increments the original counter once. The binding `callback` stays fixed. The example uses its captured mutable reference to update a separate object. The rules for concurrent invocation still need a memory model.
+Assume `threshold: i32` and `config.enabled: bool`. With a threshold of 100 and an enabled configuration, the call yields `true` and increments the original counter once. The binding `callback` stays fixed. The example uses its captured mutable reference to update a separate object. Concurrent invocation would require proof of compatible access to the captured state. [Escape analysis](escape.md#escape-paths) follows any retained reference across a worker or device handoff.
 
 ### Cases for the front end
 

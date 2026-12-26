@@ -10,6 +10,8 @@ This manual is for compiler implementers and SI agents working on ASC. It maps A
 | --- | --- |
 | [Check and lower an array index](array-indexing.md) | Which value enters the bounds check? What evidence removes each comparison? Which arithmetic can use a narrower register? |
 | [Lower an element borrow or replacement](array-borrows.md) | What authority accompanies an address? When does a slot remain initialized after a transfer? |
+| [Lower fixed arrays without losing shape](array-values.md) | What must hold before flattening, copying, comparing or widening a load? |
+| [Verify temporary owners and asynchronous leases](borrow-lifetimes.md) | Which obligations remain on each exit and what must ASIL and AIR retain? |
 
 ## Reading and publishing
 

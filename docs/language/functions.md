@@ -30,7 +30,7 @@ Both bindings have type `fn(i32, f32) -> bool`. The last line produces `true`. N
 | --- | --- | --- |
 | Source name | `funcA` | Which declaration to look up in scope |
 | Declaration signature | `fn funcA(x: i32, y: f32) -> bool` | The declared name, any generic parameters, named inputs and result |
-| Function type | `fn(i32, f32) -> bool` | Ordered parameter types and result type for a call |
+| Function type | `fn(i32, f32) -> bool` | Ordered parameter modes and types plus the result type |
 | [Overload key](overloading.md) | `(S1, funcA, [i32, f32])` | Which declaration matches the name and ordered inputs in scope |
 | Symbol identity | `F2101` | Which function an ASIL query addresses in a snapshot |
 | Contract | Preconditions, effects and guarantees | Which calls are permitted and which assumptions a caller may use |
@@ -41,10 +41,14 @@ The two declarations share a call shape. Their parameter names, symbol identitie
 ## Type grammar and compatibility
 
 ```ebnf
-function_type = "fn", "(", [ type, { ",", type } ], ")", "->", type ;
+function_type   = "fn", "(", [ parameter_type, { ",", parameter_type } ], ")", "->", type ;
+parameter_type  = [ borrow_mode ], type ;
+named_parameter = identifier, ":", parameter_type ;
+argument        = [ borrow_mode ], expression ;
+borrow_mode     = "ref", [ "mut" ] ;
 ```
 
-The fragment spells out the result even for a function returning [`unit`](unit-and-never.md#unit). AL uses one native call model. [Physical calling conventions](../compiler/calling-conventions.md) belong to target lowering. The first examples assume the same target domain, parameter modes and contract obligations. Under those assumptions, compare arity, ordered parameter types and the result after expanding transparent aliases. Use exact type matching in this initial model.
+The fragment spells out the result even for a function returning [`unit`](unit-and-never.md#unit). AL uses one native call model. [Physical calling conventions](../compiler/calling-conventions.md) belong to target lowering. Assuming compatible domains and contracts, compare arity, each ordered pair of passing mode and canonical type, and the result after expanding transparent aliases. Use exact type matching in this initial model. The `argument` rule applies to ordinary positional calls. The `borrow_mode` tokens are mandatory when the selected parameter requires a borrow.
 
 | Type | Meaning |
 | --- | --- |
@@ -60,6 +64,47 @@ let bad = funcRef(10u32, 0.5f32)    # Error. Expected i32 for argument 1, found 
 ```
 
 The explicit suffix fixes the first argument's type. Its numerical value fitting in `i32` cannot change that type. A [diagnostic](../compiler/diagnostics.md) can point to the literal and suggest `10i32` if a signed literal was intended.
+
+## Parameter modes
+
+| Parameter | Argument | Obligation |
+| --- | --- | --- |
+| `x: T` | `x`, `move(x)` or an owned result | Supply a value. Copy if permitted or transfer ownership. |
+| `x: ref T` | `ref x` | Borrow for shared observation. Compatible reads may coexist. |
+| `x: ref mut T` | `ref mut x` | Borrow writable storage exclusively for the affected region. |
+
+Spell a borrow on **both** sides, including calls through function values. An unmarked argument selects by-value passing. `move(x)` supplies a value and adds no fourth mode. There is no implicit borrowing, change of mode, array decay or fallback to another overload when a loan is invalid. In a signature, `ref` qualifies a parameter. It does not introduce a storable reference type. The same spelling appears in [lambda captures](closures.md#capture-lists), which have their own capture lifetimes.
+
+```text
+type Row = Array<i32, 4>
+
+fn process(data: Row) -> unit { }
+fn process(data: ref Row) -> unit { }
+fn process(data: ref mut Row) -> unit { data[0] = 0i32 }
+
+var row: Row = [1, 2, 3, 4]
+process(row)
+process(ref row)
+let reset: fn(ref mut Row) -> unit = process
+reset(ref mut row)                        # row[0] becomes zero
+reset(ref row)                            # Error. Different mode.
+process(ref mut [1i32, 2i32, 3i32, 4i32]) # Error. Immutable temporary.
+```
+
+Evaluate arguments once from left to right. Preserve earlier loans across later argument evaluation and the call as required. Reject overlapping incompatible borrows, including a later argument that would move an already borrowed owner. Non-escaping uses end when finished. [Returned and asynchronous loans](escape.md) can have obligations beyond the call. A [temporary](temporary-objects.md) can supply a value or a shared borrow with an adequate lifetime.
+
+### Passing a view
+
+A passing mode describes access to the parameter object. An access permission in a type describes what can be done through a view. Keep the two facts independent.
+
+| Parameter | What the callee receives |
+| --- | --- |
+| `p: ptr<i32, read>` | A pointer value with read access to its region |
+| `p: ref mut ptr<i32, read>` | Exclusive access to the pointer slot. It can install a compatible pointer of sufficient lifetime. The pointee stays read-only. |
+| `p: ptr<i32, read_write>` | A pointer value carrying its existing writable loan. Passing it by value cannot duplicate exclusivity. |
+| `src: ref Array<i32, 4>` | Shared access to the entire fixed array with its extent intact |
+
+In a tensor interface, `a: ref tensor<f16, M, K>` borrows a tensor. A future `tensor<f16, M, K, read>` could encode a persistent view permission. The latter spelling is illustrative. If both appear, enforce both sets of constraints. For example, a `matmul_into` accepting two shared tensors and one exclusive initialized output would be called as `matmul_into(ref a, ref b, ref mut c)`.
 
 ## Higher-order functions
 
@@ -132,9 +177,9 @@ semantic.get_contract("F2101")
 semantic.get_algorithm("F2101")
 ```
 
-An editor can display the parameter names from the declaration when the target is known. An indirect caller with only `T2048` still knows the argument and result types. It cannot infer purity from that type. AIR should preserve the callee identity when known and record the call type and required guarantees otherwise. A target that cannot implement a remaining indirect call needs a lowering strategy or a diagnostic.
+An editor can display the parameter names from the declaration when the target is known. An indirect caller with only `T2048` still knows each parameter mode and type and the result type. It cannot infer purity from that type. AIR should preserve the callee identity when known and record the call type and required guarantees otherwise. A target that cannot implement a remaining indirect call needs a lowering strategy or a diagnostic.
 
 ## Open decisions
 
-- Specify how effects, access modes, address spaces and device domains participate in compatibility. A higher-order call must preserve the callee's preconditions and the caller's required guarantees.
+- Specify how effects, nested view permissions, address spaces and device domains constrain higher-order compatibility. A higher-order call must preserve the callee's preconditions and the caller's required guarantees.
 - Decide whether a missing result annotation abbreviates `-> unit`, and how generic built-ins become concrete function values.

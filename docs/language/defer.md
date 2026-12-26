@@ -28,10 +28,12 @@ The optional list reuses the [lambda capture grammar](closures.md#capture-lists)
 | `defer { use(x) }` | Resolve the binding | Preserve its validity for the pending access. Compatible updates remain visible. |
 | `defer [copy x] { use(x) }` | Copy a copyable value | Changes to the original binding do not change the snapshot. Respect any loans carried by the copy. |
 | `defer [ref x] { use(x) }` | Establish a read borrow | Prevent conflicting writes, moves or invalidation. |
-| `defer [ref mut x] { update(x) }` | Establish a mutable borrow | Require writable access and enforce its exclusivity. |
-| `defer [move x] { release(x) }` | Transfer ownership to the action | The original binding cannot use the moved value. Account for its destruction exactly once. |
+| `defer [ref mut x] { update(ref mut x) }` | Establish a mutable borrow | Require writable access and enforce its exclusivity. |
+| `defer [move x] { release(move(x)) }` | Transfer ownership to the action | The original binding cannot use the moved value. Account for its destruction exactly once. |
 
 Check the deferred use along every path that executes the action. Reject a move, destruction or invalidation that leaves a pending use without a valid object. An apparent last use in the surrounding code cannot end a loan still needed by a deferred action.
+
+Capture mode and [argument mode](functions.md#parameter-modes) are independent. In the table, `update` takes an exclusive borrow and `release` consumes its input. Capturing a pointer cannot keep its backing [temporary](temporary-objects.md) alive. A deferred expression constructs its own temporaries when it runs.
 
 ## Cleanup order
 

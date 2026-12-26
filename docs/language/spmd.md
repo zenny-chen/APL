@@ -14,21 +14,21 @@ All three may appear in one source module. An ordinary function remains sequenti
 
 ## One program, many invocations
 
-**Proposed syntax.** This one-dimensional example assumes read-only input, writable output, disjoint storage, an output at least as long as the input and a shared scalar parameter. Access qualifiers, launch syntax and completion APIs are still under design.
+**Proposed syntax.** This one-dimensional example assumes read-only input, writable output, disjoint storage, an output at least as long as the input and a shared scalar parameter. The launch syntax and completion APIs remain proposals. Assume `input` is a `Slice<f32>` and `output` a writable `MutSlice<f32>` binding.
 
 ```text
 @spmd
-fn transform(input: read Slice<f32>, output: write Slice<f32>, scale: f32) -> unit {
+fn transform(input: ref Slice<f32>, output: ref mut MutSlice<f32>, scale: f32) -> unit {
     let i = invocation.global_id.x
     output[i] = input[i] * scale
 }
 
-dispatch transform(input, output, 2.0f32) with {
+dispatch transform(ref input, ref mut output, 2.0f32) with {
     global_size: input.count()
 }
 ```
 
-For a successful dispatch of size N, the example performs one logical write for each index in `[0, N)`. Zero size produces no invocations. Each invocation owns its local bindings. The program may rely on the index and the specified memory relationships. It cannot rely on which invocation starts first, simultaneous execution or a particular device width.
+The [argument modes](functions.md#passing-a-view) apply to the **dispatch**. Partition the output loan into disjoint per-invocation writes or prove equivalent access restrictions. Never give each invocation a simultaneous exclusive loan over the entire output. For a successful dispatch of size N, the example performs one logical write for each index in `[0, N)`. Zero size produces no invocations. Each invocation owns its local bindings. The program may rely on the index and the specified memory relationships. It cannot rely on which invocation starts first, simultaneous execution or a particular device width.
 
 For this independent kernel a scalar reference is sufficient. Here `input.count()` returns `usize`.
 
@@ -38,7 +38,7 @@ for i in 0usz..<input.count() {
 }
 ```
 
-An invocation's `-> unit` describes its normal result. It does not signal that the entire dispatch has finished. A host must observe completion before reading the output. An asynchronous implementation must keep buffers valid until completion. The [synchronization draft](synchronization.md#cross-device-synchronization) describes the required completion dependency.
+An invocation's `-> unit` describes its normal result. It does not signal that the entire dispatch has finished. A host must observe completion before reading the output. An asynchronous implementation must retain each region through its [last possible use](escape.md#staged-completion). The [synchronization draft](synchronization.md#cross-device-synchronization) describes the required completion dependency.
 
 See [asynchronous leases](memory-domains.md#asynchronous-leases) for release and visibility rules. [Disjoint slices](ownership.md#reborrowing-and-splitting) can still share a maintenance granule.
 

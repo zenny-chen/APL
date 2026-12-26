@@ -115,6 +115,8 @@ let result = (
 | `for`, `foreach`, `in` | Loop header, traversal source or body |
 | `switch`, `match`, `case`, `default` | Subject, cases, pattern or arm as applicable |
 | `defer` | Deferred block |
+| `ref`, `ref mut` in a [parameter or argument](functions.md#parameter-modes) | Type or borrowed operand in the enclosing list |
+| `static_assert` as a [static assertion](compile-time-evaluation.md#static-assertions) | Required parenthesized condition and optional message |
 | `dispatch`, `over` | Entry and domain in a [domain dispatch](spmd.md#dispatch-over-a-domain) |
 | Attached attribute | More attributes or its required target |
 

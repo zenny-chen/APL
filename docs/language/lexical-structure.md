@@ -99,7 +99,7 @@ When `..<` or `..=` immediately follows an integer, end the integer before the f
 
 The scanner can succeed on a sequence the grammar later rejects. For example, the separated `<` and `/` above need not form a valid expression.
 
-The scanner emits the same comma token for `f(x, y)`, `(x, y)`, `let (x, y) = pair` and `case 1u32, 2u32 => { }`. The parser recognizes argument lists, [tuple expressions and binding patterns](expressions.md#grouping-and-construction), and [case alternatives](control-flow.md#switch-and-match). No production gives comma a sequencing role.
+The scanner emits the same comma token for `f(x, y)`, `grid[y, x]`, `(x, y)`, `let (x, y) = pair` and `case 1u32, 2u32 => { }`. The parser recognizes argument lists, [multidimensional subscripts](arrays.md#shape-and-indexing), [tuple expressions and binding patterns](expressions.md#grouping-and-construction), and [case alternatives](control-flow.md#switch-and-match). No production gives comma a sequencing role.
 
 ## Open questions for the parser
 

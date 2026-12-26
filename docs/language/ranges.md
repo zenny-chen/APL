@@ -160,4 +160,4 @@ let region = image[100usz..<500usz, 200usz..<600usz]
 let same_region = image[Range2D(100usz..<500usz, 200usz..<600usz)]
 ```
 
-**Proposal.** Allow a domain value in place of a list of per-axis intervals, in the array's declared axis order. Both sketches select 400 × 400 elements if the extents permit. Slicing must preserve bounds, strides, access rights, storage contracts and borrow lifetimes. The array design still needs to settle view and copy syntax, mixed stride and reversal across axes, and general rank limits.
+**Proposal.** Allow a domain value in place of a list of per-axis intervals, in the array's declared axis order. Both sketches select 400 × 400 elements if the extents permit. Slicing must preserve bounds, strides, access rights, storage contracts and borrow lifetimes. [Contiguous outer ranges](arrays.md#borrowing-a-slice) already yield borrowed views. Multiaxis view syntax, mixed stride and reversal across axes, and general rank limits remain open.

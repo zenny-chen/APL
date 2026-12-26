@@ -132,6 +132,7 @@ ASC checks the target kind, argument types, required constant values, inheritanc
 | `@requires_progress` | [Proposed scheduling requirement](synchronization.md#three-levels-for-future-gpu-and-npu-lowering) | Kernel | Check at dispatch |
 | `@optimize` | Hint | File, group, function, block | Yes |
 | `@diagnostic` | Diagnostic policy | File, group, function, block | Yes |
+| `@align(N)` | [Minimum storage alignment](alignment.md#object-alignment) | Addressable `let` or `var` object | No |
 | `@shadow` | Binding | Individual local `let` or `var` | No |
 | `@comptime` | [Required evaluation](compile-time-evaluation.md) | Function, block, conditional, switch or loop | All computations in its execution |
 | `@if_enabled` | [Conditional compilation](compile-time-evaluation.md#selection-rules) | Structured statement or file-level declaration chain | Select one arm at most |
@@ -141,11 +142,11 @@ ASC checks the target kind, argument types, required constant values, inheritanc
 | `@dispatch_order`, `@tile` | [Proposed scheduling requests](../compiler/dispatch-order.md#schedule-requests) | Dispatch or its schedule | No. Check the requested level and shape. |
 | `@unroll` | [Hint or requirement](../compiler/loop-expansion.md#unroll-forms) | Loop | No |
 | `@intrinsic` | Declaration | Function | No |
-| `@noescape`, `@borrows` | [Loan contracts](ownership.md#lifetimes-and-escape) | Function and named parameters | No |
+| `@noescape`, `@borrows`, proposed `@leases` | [Escape and release contracts](escape.md#verified-summaries) | Function and named inputs | No |
 | `@may_alias`, `@noalias` | [Access relationships](memory-domains.md#address-space-alias-matrix) | Function and named regions | No |
 | `@verify` | [Proposed proof requirement](../compiler/memory-verification.md#verification-budgets) | Function | No |
 
-The `@optimize`, diagnostic and intrinsic spellings are proposals. Further possibilities include `@vectorize`, optimization goals and compile-time assertions. The parser recognizes the complete `@if_enabled` chain. An attribute descriptor cannot synthesize its syntax. An unknown or malformed semantic attribute must never be treated as an ignorable hint.
+The `@optimize`, diagnostic and intrinsic spellings are proposals. Further possibilities include `@vectorize` and optimization goals. [`static_assert`](compile-time-evaluation.md#static-assertions) is a separate built-in form. The parser recognizes the complete `@if_enabled` chain. An attribute descriptor cannot synthesize its syntax. An unknown or malformed semantic attribute must never be treated as an ignorable hint.
 
 | Input | Expected response |
 | --- | --- |

@@ -25,6 +25,8 @@ Examples using this constructor assume eight initialized elements. Allocation fa
 
 `Shared<T>` opts into shared ownership. Each retained owner keeps the resource alive. Sharing ownership alone grants no permission to mutate it concurrently. A future `Weak<T>` can break cycles without keeping T alive. Upgrading it must account for expiration. Reference counting, thread-safe variants and exact APIs remain proposals. AL requires no universal GC or automatic reference count on every borrow. Stronger linear obligations for resources that must be completed explicitly are a future extension.
 
+[Fixed arrays](arrays.md#whole-array-values) inherit copyability from their elements at every extent. A consuming traversal owns the array before visiting its first slot. A [parameter mode](functions.md#parameter-modes) separately states whether a call receives a value or borrows the caller's object.
+
 ## Lifetimes and escape
 
 Infer a loan from its source and track its last possible use along each control-flow path. Include derived views, returned references, outstanding calls, closure captures and asynchronous uses. A lexical block bounds local storage even if a pointer value was copied outside it. Reject code that would invalidate a live borrow.
@@ -56,7 +58,9 @@ fn inspect(p: ptr<i32>) -> isize {
 }
 ```
 
-A returned loan cannot outlive its source. In the first example, the result lifetime is contained in the lifetime of a. In the second, only an integer can escape. For a conditional choice of a or b, a conservative summary limits the result to the intersection of input lifetimes. The proposed `@borrows(a)` narrows the dependency to a and must be checked against the body. `@noescape(p)` forbids retaining access beyond the call through any derivative, return, global, longer-lived container, escaping closure or asynchronous operation. An unjoined job violates the promise. Publish verified summaries through ASIL for separate compilation. Require explicit dependencies when inference is insufficient.
+A returned loan cannot outlive its source. In the first example, the result lifetime is contained in the lifetime of a. In the second, only an integer can escape. For a conditional choice of a or b, a conservative summary limits the result to the intersection of input lifetimes. The contract `@borrows(a)` narrows the dependency to a and must be checked against the body. `@noescape(p)` forbids retaining access beyond the call through any derivative, return, global, longer-lived container, escaping closure or asynchronous operation. An unjoined job violates the promise. Publish verified summaries through ASIL for separate compilation. Require explicit dependencies when inference is insufficient.
+
+Use [full-expression cleanup](temporary-objects.md#where-cleanup-happens) to find a temporary owner's deadline and [escape summaries](escape.md#verified-summaries) to find every use that must fit. A result dependency and an outstanding asynchronous lease can coexist. Both need evidence.
 
 ## Reborrowing and splitting
 

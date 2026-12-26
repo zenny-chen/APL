@@ -6,6 +6,12 @@
 
 A calling convention specifies how an entry receives arguments, returns results and preserves machine state. A binary interface also needs compatible data layouts, alignment, symbol names and any applicable unwinding rules. ASC must honor the complete interface wherever independently generated code meets.
 
+## Array arguments
+
+[Passing modes](../language/functions.md#parameter-modes) belong to AL and ASIL. The target ABI may split a value across registers, pass a hidden address, construct in caller-provided storage or inline the entire operation. For `Array<T, N>` by value, retain the exact type and independent value semantics, any ownership transfer and a single cleanup obligation. A hidden address cannot expose a caller alias, extend a temporary or let a callee mutate an independent source. Storage reuse after a move still requires valid lifetimes.
+
+A `ref` or `ref mut` call preserves the required loan and observable identity. Materialize a stable address when observable. A backend choosing the same physical arguments for all three modes must still distinguish their overloads, permit the right writes and honor [escape contracts](../language/escape.md). Array-to-pointer conversion is never implicit.
+
 ## From a call to an entry point
 
 ```text

@@ -99,7 +99,7 @@ A concrete reference for this example is Vulkan's [flush](https://docs.vulkan.or
 
 ## Asynchronous leases
 
-In the high-level model a call such as `gpu.execute(transform, input)` can arrange placement, transfers, synchronization and cleanup. An explicit schedule might instead use the following sequence for two separate resources. The sketch assumes mapped resources, initialized inputs, valid output slots and a successful full output write.
+In the high-level model a call such as `gpu.execute(transform, ref input)` can arrange placement, transfers, synchronization and cleanup. An explicit schedule might instead use the following sequence for two separate resources. The sketch assumes mapped resources, initialized inputs, valid output slots and a successful full output write.
 
 ```text
 if (!input.is_host_coherent()) {
@@ -119,4 +119,4 @@ consume(output.as_ptr())
 
 A submitted operation holds a lease on the referenced storage, permissions and mappings until the last relevant device access completes. A kernel invocation returning `unit`, enqueue acknowledgement, timeout, cancellation request or dropping the event handle does not establish completion. While leased, prohibit release, incompatible host access, relocation, remapping and pool reuse. Multiple consumers require all relevant completions. Validate readback visibility separately from release eligibility.
 
-An implementation can require a join, transfer the owner to the operation, or retain it in a runtime that defers reclamation. Failure paths must keep the lease until access has actually stopped. A partially written result cannot be published as a fully initialized buffer. The design of completion tokens, cancellation and scoped error handling remains open.
+An implementation can require a join, transfer the owner to the operation, or retain it in a runtime that defers reclamation. Failure paths must keep the lease until access has actually stopped. A partially written result cannot be published as a fully initialized buffer. [Escape contracts](escape.md#three-ways-to-submit-input) distinguish borrowed, transferred and copied inputs. The design of completion tokens, cancellation and scoped error handling remains open.

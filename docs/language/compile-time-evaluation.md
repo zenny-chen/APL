@@ -9,6 +9,7 @@
 | `if (test)` | A scalar `bool` test | Yes, in a runtime context | Both |
 | `@if_enabled(test)` | The active declarations or statements for this build | Yes, subject to the surrounding context | Only the selected arm |
 | `@comptime if (test)` | A static Boolean and the result or effects of the chosen path | No | Both |
+| `static_assert(test)` | A compile-time `true` result | No | Every assertion in active source |
 | `@comptime fn`, block or loop | The entire requested computation | No | All active code |
 | `@unroll` | A loop transformation, advisory unless forced | Yes | The loop body, including any required specializations |
 
@@ -215,6 +216,34 @@ Changing the body to write to a runtime output buffer fails. ASC can interpret t
 Apply point-of-use evaluation to every active `define`, file-scope `let` or `var` initializer, reached `@if_enabled` test, attribute argument and `@comptime` request. The same principle covers compile-time assertions, constant generic arguments and static lengths. A later definition cannot repair an earlier unavailable value. See [initialization and forward references](scope-and-visibility.md#global-initialization).
 
 Report the failing dependency or precondition, or the [budget exhausted](../compiler/loop-expansion.md#resource-limits), with the call path. Required work never falls back to runtime. A failed speculative fold of an ordinary expression may leave the original computation intact.
+
+## Static assertions
+
+Use `static_assert(condition)` or `static_assert(condition, message)` at file scope or as a local statement. This built-in form records a required proof at the source position. It has no runtime value, callable overload set or function reference. The condition must evaluate to scalar `bool` at compile time. If supplied, the message must be a compile-time `str` even when the condition is true.
+
+```text
+type Row = Array<f32, 9>
+static_assert(bytewidth(Row) == 36usz, "Unexpected row stride")
+
+fn check_layout() -> unit {
+    @align(64) var row = Row.repeat(0.0f32)
+    static_assert(alignof(row) >= 64usz)
+}
+```
+
+Assume a four-byte `f32` profile supporting 64-byte placement. [Static alignment](alignment.md#static-alignment-queries) requires no read of the mutable local. An assertion depending on a generic parameter is checked when the required arguments are available at instantiation. Diagnose independent errors at definition. Preserve the point-of-use visibility rules.
+
+| Active source | Required outcome |
+| --- | --- |
+| `static_assert(true)` | Succeed with no runtime check, including in debug builds |
+| `static_assert(false, "bad stride")` | Fail compilation with location and message |
+| `static_assert(1u32)` | Reject the non-Boolean condition |
+| `static_assert(runtime_flag)` | Reject an unavailable runtime value |
+| `if (false) { static_assert(false) }` | Fail. The body is semantically active. |
+| `@comptime if (false) { static_assert(false) }` | Fail. Evaluation skips execution but both arms are checked. |
+| `@if_enabled(false) { static_assert(false) }` | Parse the disabled body and skip its semantic checks |
+
+A false result, unavailable dependency, evaluator error or exhausted budget is a compilation error at every optimization level, including release builds. Report the assertion site, relevant computed values and any instantiation path. Runtime `assert` and `dbg_brk()` are separate future debugging facilities. Neither can discharge a static assertion.
 
 ## Evaluation contract
 
