@@ -4,9 +4,11 @@
 
 Astra is a programming language and compiler design for people and AI agents working across CPUs, GPUs, NPUs, and DSPs. A developer can write a matrix product, a GPU specialist can add a tile schedule, and an editor can show a caller the function's contract without loading either implementation.
 
-> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment), [matrix experiments](experiments/README.md#run-all-three), [domain search](experiments/README.md#domain-dispatch-and-search), [statement boundaries](experiments/README.md#statement-boundaries) and [aggregate semantics](experiments/README.md#array-initialization-and-struct-identity) use Python 3.8 or later. The [range experiment](experiments/README.md#unsigned-range-iteration) uses C++17. The Astra examples are design sketches for a future toolchain.
+> **Project status — design draft.** This document records the architecture and illustrates how the pieces fit together. The grammar, API signatures, command lines, and encodings are proposals. The [reference experiment](#reference-experiment), [matrix experiments](experiments/README.md#run-all-three), [domain search](experiments/README.md#domain-dispatch-and-search), [statement boundaries](experiments/README.md#statement-boundaries), [aggregate semantics](experiments/README.md#array-initialization-and-struct-identity) and [array access](experiments/README.md#array-access) use Python 3.8 or later. The [range experiment](experiments/README.md#unsigned-range-iteration) uses C++17. The Astra examples are design sketches for a future toolchain.
 
 [Design philosophy](#design-philosophy) · [Open research](#open-research-and-ai-collaboration) · [Overview](#overview) · [AL](#al-source-language) · [Standard library](docs/stdlib/README.md) · [ASIL](#asil-semantic-interface) · [AIR](#air-intermediate-representation) · [ASC](#asc-compiler) · [Reference](#reference-experiment) · [Experiments](experiments/README.md) · [Repository layout](#repository-layout) · [Contributing](#contributing)
+
+Start with the [Programming Guide](docs/programming_guide/README.md) to write AL or the [Compiler Reference Manual](docs/reference_manual/README.md) to implement it. Both open with fixed-array access. Humans and SI agents can read one topic at a time.
 
 ## Design Philosophy
 
@@ -124,6 +126,7 @@ These drafts separate current design choices from proposals and open questions. 
 | [Comments](docs/language/comments.md) | How do line comments and nested blocks interact? |
 | [Type system](docs/language/type-system.md) | What is a Boolean, and when does the width of an intermediate result matter? |
 | [Fixed arrays and initialization](docs/language/arrays.md) | How many times does a repeated expression run? How do indexed and range initializers cover an array? |
+| [Array indices and element access](docs/language/arrays.md#index-values) | Which value is checked after conversion? What does a one-element loan permit? |
 | [Structs and type identity](docs/language/structs.md) | When does field order determine identity? Which struct decisions remain open? |
 | [Pointers](docs/language/pointers.md) | How do signed offsets, one-past cursors, casts and raw addresses affect a pointer's authority? |
 | [Ownership and initialization](docs/language/ownership.md) | Who releases storage, how long does a loan last and which elements are live? |
@@ -585,7 +588,9 @@ The [tile limit experiment](experiments/README.md#tile-limits) adds a hardware c
 | Directory | What belongs here |
 | --- | --- |
 | [docs/](docs/) | Language, [standard library](docs/stdlib/README.md) and compiler design notes. Start with the [topic index](#language-design-notes). |
-| [experiments/](experiments/README.md) | Runnable prototypes for tile limits, ASIL query invalidation, AIR encoding, unsigned range iteration, multidimensional dispatch, statement boundaries and aggregate semantics. |
+| [docs/programming_guide/](docs/programming_guide/README.md) | Task-oriented AL examples and expected results. |
+| [docs/reference_manual/](docs/reference_manual/README.md) | ASC implementation decisions, proofs and regression cases. |
+| [experiments/](experiments/README.md) | Runnable prototypes for tile limits, ASIL query invalidation, AIR encoding, unsigned range iteration, multidimensional dispatch, statement boundaries, aggregate semantics and array access. |
 | [src/](src/README.md) | Future compiler and toolchain implementations. |
 | [tests/](tests/README.md) | Future conformance and regression tests for implemented behavior. |
 | [examples/](examples/README.md) | Example AL programs and their expected results. |

@@ -20,7 +20,7 @@ For a width of *N* bits, unsigned values range from 0 through `2^N` − 1. Signe
 
 ### Size types and identity
 
-The compilation target defines a common width for `isize` and `usize`. Use `usize` for sizes and indices and `isize` for signed offsets. A size type retains its own identity in assignments, signatures, [overload lookup](overloading.md#direct-calls-and-literals) and ASIL, even when its layout matches a fixed-width integer. A [transparent alias](type-system.md#transparent-type-aliases) preserves that identity.
+The compilation target defines a common width for `isize` and `usize`. Use `usize` for sizes and fixed-array extents and `isize` for signed offsets. [Array subscripts](arrays.md#index-values) accept all supported integer types directly. A size type retains its own identity in assignments, signatures, [overload lookup](overloading.md#direct-calls-and-literals) and ASIL, even when its layout matches a fixed-width integer. A [transparent alias](type-system.md#transparent-type-aliases) preserves that identity.
 
 ```text
 type Index = usize

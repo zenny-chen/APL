@@ -86,6 +86,7 @@ For eight initialized source elements and eight writable destination slots in se
 | --- | --- |
 | Eliminate a bounds check | A dominating check or range proof covers every accessed element and remains valid |
 | Widen a load | The entire footprint is permitted, including the last active lane and any unmasked tail |
+| Share an address calculation | A common machine address can serve multiple paths. Retain each loan, authorized interval and access mode. [The element and array cursors](../language/arrays.md#same-location-different-bounds) can compare equal while only one permits a neighboring read. |
 | Reuse a load | No intervening write or visibility event can change the observed value |
 | Version a loop | A sound runtime disjointness test selects a fast path. The overlap path preserves original order and semantics. |
 | Remove or merge maintenance | Equivalent visibility, ordering and side effects for every affected granule and observer |

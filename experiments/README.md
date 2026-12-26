@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Repository layout](../README.md#repository-layout) · [Contributing](../README.md#contributing)
 
-Choose the [matrix experiments](#run-all-three), [domain dispatch and search](#domain-dispatch-and-search), [statement boundaries](#statement-boundaries), [aggregate semantics](#array-initialization-and-struct-identity) or [unsigned range iteration](#unsigned-range-iteration). Each runs independently with its language's standard library. The results describe these models. The AL grammar, ASC implementation and AIR wire format remain open to revision.
+Choose the [matrix experiments](#run-all-three), [domain dispatch and search](#domain-dispatch-and-search), [statement boundaries](#statement-boundaries), [aggregate semantics](#array-initialization-and-struct-identity), [array access](#array-access) or [unsigned range iteration](#unsigned-range-iteration). Each runs independently with its language's standard library. The results describe these models. The AL grammar, ASC implementation and AIR wire format remain open to revision.
 
 ## Matrix product
 
@@ -20,7 +20,7 @@ python3 experiments/air_encoding.py
 
 The first two commands report **4** and **5** passing tests. The third prints two pairs of byte counts and exits successfully after rejecting four invalid records.
 
-For a combined report on the nine matrix tests, six [domain tests](#domain-dispatch-and-search), nine [boundary tests](#statement-boundaries) and ten [aggregate tests](#array-initialization-and-struct-identity), run the following command.
+For a combined report on the nine matrix tests, six [domain tests](#domain-dispatch-and-search), nine [boundary tests](#statement-boundaries), ten [aggregate tests](#array-initialization-and-struct-identity) and seven [array access tests](#array-access), run the following command.
 
 ```sh
 python3 -m unittest discover -s experiments -p "*.py" -v
@@ -108,6 +108,20 @@ python3 experiments/aggregate_semantics.py -v
 Expect ten passing tests. The [three-call example](../docs/language/arrays.md#evaluation-and-validation) produces four copies each of 1, 3, 2 and 3 in that order. Assigning the same index twice must fail even when both values equal the fill. For lengths 0 through 8, the model compares range expansion with pointwise membership for 61,332 ordered pairs of intervals. Each endpoint varies from zero through the length, with both upper endpoint modes.
 
 The other cases cover empty arrays, partial cleanup, field order, nested nominal identity and transparent aliases. A mismatch returns a nonzero status. The model uses scalar values and resolved field types. Parsing, static ownership proofs, target layout and generated code remain future ASC work.
+
+## Array access
+
+[array_access.py](array_access.py) checks [index lowering](../docs/reference_manual/array-indexing.md) and [element loans](../docs/reference_manual/array-borrows.md). Run with Python 3.8 or later from the repository root.
+
+```sh
+python3 experiments/array_access.py -v
+```
+
+Expect seven passing tests. A mismatch produces a nonzero status. For each signed and unsigned 8-bit and 16-bit index, compare the remaining checks after range analysis against exact membership at nine extents (0, 1, 127, 128, 255, 256, 257, 32768 and 65536). This covers 1,184,256 index and extent combinations.
+
+At length 256, the integer 4294967297 must fail a direct access while its explicit conversion to `u32` selects slot 1. An element loan at position 5 cannot read position 6 even when the cursor obtained through the whole array can. Additional cases cover diagnostic provenance, empty lookups, side effects, byte displacements and replacement failure.
+
+The model assumes resolved source operations and one live backing allocation per cursor example. It tests observable decisions. Checking real ASC diagnostics across optimization levels, proving loan lifetimes and inspecting generated instructions require a compiler implementation.
 
 ## Unsigned range iteration
 

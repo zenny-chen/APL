@@ -1,8 +1,8 @@
-# Fixed arrays and initialization
+# Fixed arrays, initialization and access
 
-[Type system](type-system.md) · [Ownership](ownership.md) · [Ranges](ranges.md) · [Structs](structs.md) · [Reference cases](../../experiments/README.md#array-initialization-and-struct-identity)
+[Type system](type-system.md) · [Ownership](ownership.md) · [Ranges](ranges.md) · [Structs](structs.md) · [Initialization cases](../../experiments/README.md#array-initialization-and-struct-identity) · [Access cases](../../experiments/README.md#array-access)
 
-**Design direction.** `Array<T, N>` owns exactly N elements of type T. The element type and the nonnegative compile-time extent both participate in type identity. Use `Buffer<T>` for a dynamically sized allocation. An array retains its type at a call boundary. Borrow its elements explicitly when a [pointer](pointers.md) or slice is required.
+**Design direction.** `Array<T, N>` owns exactly N elements of type T. The element type and the compile-time `usize` extent both participate in type identity. Check the extent for representability on the compilation target. In `Array<i32, 256>` the extent position supplies the `usize` context. `count()` returns N as `usize`. Use `Buffer<T>` for a dynamically sized allocation. An array retains its type at a call boundary. Borrow its elements explicitly when a [pointer](pointers.md) or slice is required.
 
 ## Literals and extents
 
@@ -110,7 +110,7 @@ let selected = Array<i32, 8>.from_indexed(
 
 `fill_remaining(prefix, fill)` accepts a prefix of type `Array<T, M>`. Reject M > N at compile time. Place its elements in slots zero through M − 1, then use `fill` for the remaining N − M slots. An empty prefix gives the result of `repeat(fill)`. A complete prefix still evaluates `fill` once.
 
-`from_indexed(entries, fill)` accepts `Array<(usize, T), M>`. The result is a fully initialized, dense `Array<T, N>`. The indices may appear in any order. Each must be in `0usz..<N` and occur only once. Each explicit value supplies one slot. All other slots receive `fill`. These index types apply to the constructor API. General subscripting is a separate design question.
+`from_indexed(entries, fill)` accepts `Array<(usize, T), M>`. The result is a fully initialized, dense `Array<T, N>`. The indices may appear in any order. Each must be in `0usz..<N` and occur only once. Each explicit value supplies one slot. All other slots receive `fill`. The `usize` requirement belongs to this constructor. [Ordinary subscripts](#index-values) accept a wider set of integer types.
 
 ### Two call shapes
 
@@ -175,9 +175,100 @@ Diagnose statically known violations at compile time. Preserve checks for runtim
 | `0usz..=4usz` and `4usz..<8usz` | Overlap at 4 |
 | `8usz..<8usz` | Empty, entry value evaluated once and unused |
 
+## Index values
+
+[Programming Guide](../programming_guide/array-indexing.md) · [Compiler Reference Manual](../reference_manual/array-indexing.md)
+
+An ordinary subscript accepts any supported signed or unsigned [integer type](integer-types.md), including size types and supported extended widths. The same value rules apply to `get`, `get_mut` and `replace`. Reject `bool`, floating-point values, characters and code units. Accepting different index types introduces no implicit conversion between ordinary numeric operands.
+
+> Array bounds shall be checked against the mathematical value of the fully evaluated index expression, after all source-level arithmetic and explicit conversions, but before any potentially lossy conversion introduced by the compiler for address calculation.
+
+Evaluate the index once. For a resulting integer i the test is `0 <= i < N` in mathematical integers. Negative indices never count from the end. A [pointer offset](pointers.md#position-and-bounds) can be negative within its own bounds. N = 0 admits no index. An ill-typed expression or an unrepresentable literal is an error even for an optional lookup.
+
+Assume `data: Array<i32, 256>`. The examples distinguish the width of the expression from the width of the target address.
+
+| Expression | Evaluated index | Outcome |
+| --- | ---: | --- |
+| `data[255u8 + 1u8]` | 0 | Read slot 0 under the default wrapping addition |
+| `data[u16(255u8) + 1u16]` | 256 | Compile-time bounds error |
+| `data[4294967297u64]` | 4294967297 | Bounds error even on a 32-bit target |
+| `data[u32(4294967297u64)]` | 1 | Read slot 1 after explicit conversion |
+| `data[-1i32]` | −1 | Compile-time bounds error |
+| `data.get(-1i32)` | −1 | `none` |
+| `data.get(256u8)` | No value | Literal error before lookup |
+
+Diagnose statically invalid direct accesses. Retain a checked failure path when validity depends on runtime data, unless a proof discharges the obligation. An optional lookup handles an out-of-range integer by returning `none`, with no element access. The [truncation advisory](../compiler/diagnostics.md#integer-truncation-in-array-indices) is independent of that decision.
+
+## Element access
+
+[Programming Guide](../programming_guide/array-borrows.md) · [Compiler Reference Manual](../reference_manual/array-borrows.md)
+
+The pointer types below abbreviate the relevant address space, loan and storage constraints. A mutable borrow or replacement requires a writable array and freedom from conflicting live loans. Read access must also respect existing loans.
+
+| Operation | Result on success | Bounds and failure |
+| --- | --- | --- |
+| `data[i]` as a value | `T`, requires a copyable element | Checked access to one slot |
+| `data.get(i)` | `ptr<T, read>?` | One slot or `none` |
+| `data.get_mut(i)` | `ptr<T, read_write>?` | One slot or `none` |
+| `data.first()` / `data.last()` | `ptr<T, read>?` | First or last slot, `none` when empty |
+| `data.first_mut()` / `data.last_mut()` | `ptr<T, read_write>?` | First or last slot, `none` when empty |
+| `data.as_ptr()` | `ptr<T, read>` | Whole element region, possibly empty |
+| `data.as_mut_ptr()` | `ptr<T, read_write>` | Whole element region, possibly empty |
+| `data.replace(i, value)` | Previous `T` | Checked replacement of one slot |
+
+A successful single-element borrow starts at that element and has relative `elembnd()` of `(0sz, 1sz)`. Its byte interval spans one element stride. This applies to both ends and both access modes. A whole-array borrow starts at element zero with relative bounds [0, N), subject to target span representability. The empty view has an end cursor and permits no dereference.
+
+### Same location, different bounds
+
+```text
+let data = Array<i32, 256>.repeat(0i32)
+let p = data.get(5u8).value()
+let q = data.as_ptr().offset(5sz)
+
+p.same_storage(q)     # true
+p.same_location(q)    # true
+p.overlaps(q)         # true
+
+p.elembnd()           # (0sz, 1sz)
+q.elembnd()           # (-5sz, 251sz)
+p.offset(1sz)         # Legal one-past cursor
+p.offset(1sz).load()  # Error. Outside the one-element loan.
+q.offset(1sz).load()  # Read element 6
+```
+
+An optimizer can share the physical address calculation. Equal addresses alone never justify sharing [access permissions or bounds proofs](../compiler/memory-verification.md#optimization-and-evidence).
+
+## Ownership of slots
+
+> Every element of a fully constructed Array shall remain initialized throughout its observable lifetime.
+
+A by-value read of a noncopyable T fails type checking. Use `get` or `get_mut` to borrow it explicitly. Reject `move(data[i])` when it would leave a hole. The same obligation follows every derived pointer, cast and reborrow. A `take()` that leaves an ordinary slot uninitialized is invalid even through a writable pointer.
+
+```text
+var buffers = Array<Buffer<u8>, 8>.generate(
+    fn(i: usize) -> Buffer<u8> { Buffer<u8>(1024usz) }
+)
+let incoming = Buffer<u8>(512usz)
+let old_buffer = buffers.replace(2u8, move(incoming))
+```
+
+The caller owns the previous buffer and slot 2 owns the incoming one. A failed bounds check cannot remove the old element. The operation gives no concurrent atomicity guarantee. See [ownership and initialization](ownership.md#allocation-access-and-initialization) for resource cleanup, including during construction.
+
+| Element type | What remains initialized |
+| --- | --- |
+| `T` | Each slot holds a valid T |
+| `Optional<T>` | Each slot holds `some` or `none`. [Optional take](optional.md#ownership-of-the-payload) leaves `none`. |
+| `Uninit<T>` | Each slot holds the wrapper. Access to its inner T requires separate initialization evidence. |
+
+### Mutable and resizable storage
+
+`var` permits updates to a fixed array. Its length remains part of the type. A variable-length container can instead distinguish logical length from reserved capacity. A new empty container and one with 1,024 reserved slots can both have zero live elements. By comparison, `Array<Optional<T>, 16>` with all slots set to `none` still contains sixteen live optionals.
+
+**Future design.** `DynamicArray<T>`, `push`, `pop` and `clear` are sketches for a resizable container. The relationship to `Buffer<T>`, capacity retention, growth and invalidation rules remain open. `Array<T, 0>` stays a fixed array.
+
 ## Open questions
 
-- Settle the exact extent parameter type, general element stride guarantees and any separate payload-size query.
-- Which integer types may appear in ordinary subscripts? How does ASC check a wide or signed subscript before address calculation?
+- Settle whole-array assignment, copying, moves and parameter passing, including consuming traversals.
+- Specify general element stride and alignment guarantees and any separate payload-size query.
 - Settle slice syntax, multidimensional shorthand, array comparisons and the layout of empty objects. The [domain examples](ranges.md#future-array-and-slice-syntax) remain proposals.
 - Consider strided designators and an explicitly parallel generator separately. Neither changes the sequential contract above.
