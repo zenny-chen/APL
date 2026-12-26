@@ -10,6 +10,8 @@ Use this guide to write AL, choose an operation and understand what happens at a
 | --- | --- |
 | [Index a lookup table](array-indexing.md) | Construct a table, choose between `[]` and `get`, and spot a lossy conversion. |
 | [Borrow or replace an element](array-borrows.md) | Update one slot, traverse a wider region or exchange a resource without leaving a hole. |
+| [Pass a row and update a grid](array-values.md) | Choose a value or borrow, preserve the shape and check a layout assumption. |
+| [Keep an input alive through its last use](borrow-lifetimes.md) | Use a temporary safely and refill an input while the GPU runs. |
 
 ## Reading and publishing
 

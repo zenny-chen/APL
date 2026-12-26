@@ -4,6 +4,10 @@
 
 **Design direction.** `Array<T, N>` owns exactly N elements of type T. The element type and the compile-time `usize` extent both participate in type identity. Check the extent for representability on the compilation target. In `Array<i32, 256>` the extent position supplies the `usize` context. `count()` returns N as `usize`. Use `Buffer<T>` for a dynamically sized allocation. An array retains its type at a call boundary. Borrow its elements explicitly when a [pointer](pointers.md) or slice is required.
 
+> An array is a value whose type preserves its shape and whose ownership follows its elements.
+
+See [whole values](#whole-array-values), [equality](#equality), [parameter passing](#passing-arrays), [multiple dimensions](#shape-and-indexing), [slices](#borrowing-a-slice) and [storage layout](alignment.md#fixed-array-layout).
+
 ## Literals and extents
 
 ```text
@@ -40,7 +44,7 @@ For this example, `row` is copyable. A complete [traversal](control-flow.md) cal
 
 A borrow of the outer elements spans sixteen array objects. A row exposes zero `i32` elements. Its valid empty interval is `0usz..<0usz`. A bounded element cursor for that interval has `elembnd()` equal to `(0sz, 0sz)`. It permits no load or store. In particular, `row.as_ptr().load()` can never read an integer.
 
-**Layout boundary.** Element count, logical payload and storage size are distinct. An addressable empty row used as an element must support the positive stride required by typed pointer operations. No padding or reserved storage adds a logical element. The target can eliminate unobservable storage while preserving identity, bounds and effects. The exact minimum object size, alignment and empty-view representation remain open.
+**Layout boundary.** Element count, logical payload and storage size are distinct. An addressable empty row used as an element must support the positive stride required by typed pointer operations. No padding or reserved storage adds a logical element. The target can eliminate unobservable storage while preserving identity, bounds and effects. An empty fixed array reserves one [alignment unit](alignment.md#fixed-array-layout) when materialized. An empty view's physical representation remains open.
 
 ## Repetition and ownership
 
@@ -266,9 +270,121 @@ The caller owns the previous buffer and slot 2 owns the incoming one. A failed b
 
 **Future design.** `DynamicArray<T>`, `push`, `pop` and `clear` are sketches for a resizable container. The relationship to `Buffer<T>`, capacity retention, growth and invalidation rules remain open. `Array<T, 0>` stays a fixed array.
 
+## Whole-array values
+
+Expand transparent aliases and [multidimensional shorthand](#shape-and-indexing) before comparing types. Whole-array assignment requires identical element types and extents at every level. Equal element counts or byte sizes alone are insufficient. Converting elements or reshaping requires an explicit operation.
+
+For every valid extent, `Copyable(Array<T, N>) = Copyable(T)`. Apply the rule recursively, including at zero. `Array<i32, 0>` is copyable and `Array<Buffer<i32>, 0>` is move-only. Generic code can decide this from the element type without specializing on emptiness.
+
+```text
+let source = [1i32, 2i32]
+var dest = source
+dest[0] = 9i32                 # source[0] is still 1
+dest = source                  # Both hold [1, 2] again
+dest = [1u32, 2u32]            # Error. Different element type.
+dest = [1i32]                  # Error. Different extent.
+```
+
+A value copy gives each array its own slots. Copying a shared pointer element preserves its target, bounds, permissions and lifetime. It does not duplicate the target. An explicit `clone()` requests elementwise cloning when T supports it. Assignment never inserts a clone.
+
+```text
+let source = [Buffer<i32>(8usz), Buffer<i32>(16usz)]
+let bad = source               # Error. A buffer owns its allocation.
+let independent = source.clone()
+var dest = move(source)
+dest = move(independent)
+dest = move(dest)              # Error. Self-move.
+```
+
+For whole replacement, require a writable destination, valid input and compatible loans. Prepare the incoming value before retiring the previous contents. Release the old owned contents exactly once and transfer responsibility for the new contents. A copyable self-assignment preserves the value. Reject a known self-move and any move that would invalidate an outstanding loan. A moved source remains unavailable until valid reinitialization. An owned temporary can initialize its final destination directly.
+
+**Value semantics do not mandate physical copying.** ASC can eliminate or propagate copies, reuse storage, replace aggregates with scalars, fuse loops or materialize only observed elements. Preserve all observable identities, evaluations, failures, effects, moves and destruction. The [compiler manual](../reference_manual/array-values.md) gives legality tests.
+
+### Consuming traversal
+
+```text
+let buffers = [Buffer<u8>(8usz), Buffer<u8>(16usz)]
+foreach move item in buffers {
+    submit_owned(move(item))
+    break
+}
+# buffers is unavailable. The traversal released the second buffer.
+```
+
+Assume `submit_owned` takes ownership. [Move traversal](control-flow.md#collection-traversal) consumes the entire source at entry, even for an empty array or an immediate exit. It owns the unvisited suffix and hands each element to the iteration binding once. There is no observable partially moved array. An ordinary indexed move remains illegal.
+
+On iteration exit, run applicable [cleanups](defer.md#cleanup-order), including destruction of the current element if still owned. A local `continue` advances. Exhaustion, `break`, `return` or a labeled transfer leaving the traversal also releases every unvisited element exactly once. A sequential implementation can track the next index and current binding without a per-slot bitmap.
+
+## Equality
+
+Built-in `==` and `!=` require the same normalized array type and a defined element equality yielding scalar `bool`, even when N is zero. Borrow both operands for reading. A comparable move-only element requires no copy. For `a` and `b` of type `Array<T, N>` the element comparison defines the result.
+
+$$
+\operatorname{eq}_{\mathrm{Array}(T,N)}(a,b)
+\quad\Longleftrightarrow\quad
+\bigwedge_{0 \le i < N} \operatorname{eq}_T(a_i,b_i).
+$$
+
+Compare in increasing index order and stop at the first mismatch. Recurse on rows. Two eligible empty arrays compare equal without an element access. `!=` negates that result. A shape mismatch is a type error. Ordering operators are unavailable. A lexicographic comparison belongs in an explicit library algorithm.
+
+- Follow the element's [arithmetic contract](arithmetic-contracts.md). Under strict floating equality, `[0.0f32] == [-0.0f32]` is true and an array containing a quiet NaN compares unequal even to itself. Preserve observable exceptions and short-circuiting.
+- For the pointers [p and q above](#same-location-different-bounds), `[p] == [q]` is true. Only q authorizes a load at displacement one. Equal values need not be interchangeable in other operations.
+- A byte comparison or vector reduction requires proof of equivalence, including padding, pointer identity and the effects of skipped comparisons. Preserve typed equality in ASIL and AIR until that proof is available.
+
+## Passing arrays
+
+Use the [parameter mode](functions.md#parameter-modes) at both ends of a call. For `type Row = Array<i32, 4>` these are distinct overloads.
+
+| Declaration | Example call | Effect |
+| --- | --- | --- |
+| `fn process(data: Row) -> unit` | `process(row)` | Independent value for copyable Row |
+| `fn process(data: ref Row) -> unit` | `process(ref row)` | Shared access to the caller's row |
+| `fn process(data: ref mut Row) -> unit` | `process(ref mut row)` | Exclusive update of a writable row |
+
+Transfer a named move-only value explicitly with `move(x)`. No array implicitly decays to an element pointer, slice or differently shaped value. `process([1, 2, 3, 4])` selects the value overload under the proposed `i32` default. `process(ref [1, 2, 3, 4])` borrows a [temporary](temporary-objects.md). An indirect ABI for a large array leaves these choices intact.
+
+## Shape and indexing
+
+`Array<T, M, N>` abbreviates `Array<Array<T, N>, M>`. Apply the rule recursively from the innermost extent outwards. Axis zero is outermost. Aliases for rows retain their dimensions. Two spellings of one type cannot define distinct overloads.
+
+```text
+type Row = Array<i32, 3>
+let grid: Array<Row, 2> = [[1, 2, 3], [4, 5, 6]]
+let same: Array<i32, 2, 3> = grid
+
+grid[1, 0]                 # 4, equivalent to grid[1][0]
+grid[0, 3]                 # Error on axis 1, even though 0 * 3 + 3 == 3
+grid[1]                    # One Row
+```
+
+A comma separates indices. `a[i, j]` has the semantics of `a[i][j]`, including place selection for a write. Evaluate the base once, then evaluate and check each index once, left to right. A failed axis prevents later index effects. Selecting an intermediate row for further indexing requires no by-value read or copy. Apply [index rules](#index-values) at each step before any lossy compiler conversion. Reject excess indices.
+
+> A valid linear address does not imply a valid multidimensional index.
+
+| Query | `grid` | `rows` from the empty-row example |
+| --- | --- | --- |
+| `rank()` | `2usz` | `2usz` |
+| `shape()` | `(2usz, 3usz)` | `(16usz, 0usz)` |
+| `extent(0usz)` or `count()` | `2usz` | `16usz` |
+| `extent(1usz)` | `3usz` | `0usz` |
+| `scalar_count()` | `6usz` | `0usz` |
+
+Shape lists extents in declared order. These facts are static for a fixed type. Check the axis against rank. Count leaves at the first non-array type, even if it is a struct. A zero extent makes the leaf count zero. Compute products mathematically and require representable `usize` results. The spelling of a singleton shape follows the future [singleton tuple decision](expressions.md). See [row-major layout](alignment.md#fixed-array-layout) for strides.
+
+## Borrowing a slice
+
+```text
+let data = Array<i32, 256>.repeat(0i32)
+let all = data.as_slice()          # Slice<i32>, 256 elements
+let part = data[100usz..<200usz]   # Slice<i32>, 100 elements
+let first = part[0]                # data[100]
+let end = data[256usz..<256usz]    # Empty view
+```
+
+A contiguous range selects a shared view of the outer elements. For `lo..<hi` require `0 <= lo <= hi <= N`. Rebase indices to zero and restrict access to the selected interval. The example grants element bounds `[0, 100)` from the start of `part`. `part.as_ptr().elembnd()` gives `(0sz, 100sz)`. It cannot reach index 99 of the original array. A slice of rows preserves each row's type. A shared `Slice<T>` may be copied within the loan. An explicit exclusive `MutSlice<T>` borrow requires writable storage and excludes competing access. Preserve provenance, lifetime, address space and restrictions. Neither view resizes or owns its source. Making an independent array requires explicit construction and length checking.
+
 ## Open questions
 
-- Settle whole-array assignment, copying, moves and parameter passing, including consuming traversals.
-- Specify general element stride and alignment guarantees and any separate payload-size query.
-- Settle slice syntax, multidimensional shorthand, array comparisons and the layout of empty objects. The [domain examples](ranges.md#future-array-and-slice-syntax) remain proposals.
+- Finalize mutable view constructors, empty-view representation, multidimensional [range selection](ranges.md#future-array-and-slice-syntax), strided views and conversion APIs.
+- Specify any separate logical payload-size query, explicit alternative layouts and the dynamic container API.
 - Consider strided designators and an explicitly parallel generator separately. Neither changes the sequential contract above.

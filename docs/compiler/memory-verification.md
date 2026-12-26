@@ -40,6 +40,7 @@ All intervals are half-open. At offset 32 the same loan has relative element bou
 semantic.get_pointer_info("P2048")
 semantic.get_bounds("P2048")
 semantic.get_lifetime("P2048")
+semantic.get_escape_summary("F2048")
 semantic.may_alias("P2048", "P2049")
 semantic.is_disjoint("P2048", "P2049")
 semantic.is_maintenance_disjoint("P2048", "P2049")
@@ -79,6 +80,8 @@ fn copy_range(src: ptr<i32>, dst: ptr<i32, write>, count: isize) -> unit {
 ```
 
 For eight initialized source elements and eight writable destination slots in separate allocations, count 8 permits eight copies and count 9 violates the contract. Count 0 permits an end cursor and performs no access. Each temporary destination reborrow ends after the store. A checked entry path verifies any unresolved, dynamically checkable preconditions. A caller that proves them can avoid duplicate checks.
+
+For a temporary, record the [cleanup boundary and each dependent result or lease](../reference_manual/borrow-lifetimes.md). Check that all uses fit, including device accesses after a host call has returned. A proof about a host pointer's current bits alone cannot discharge these obligations.
 
 ## Optimization and evidence
 

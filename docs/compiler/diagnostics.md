@@ -177,6 +177,24 @@ help: use get(i) for a shared borrow or get_mut(i) for a writable borrow
 help: use replace(i, value) to transfer the previous owner
 ```
 
+## Calls and expired storage
+
+A diagnostic for a [mode mismatch](../language/functions.md#parameter-modes) should show the written mode, the expected parameter and any conflicting loan. For `process(ref mut [1i32, 2i32, 3i32, 4i32])`, suggest binding a writable local if mutation is intended. Never insert a copy, silently remove `mut` or select a different overload.
+
+For a [temporary that escapes](../language/escape.md#waiting-inside-a-full-expression), join the owner site, proposed destruction and potential last use in one explanation.
+
+```text
+let event = gpu.dispatch(kernel, [1i32, 2i32].as_ptr())
+event.wait()
+
+error: the input array expires at the end of the initializer
+note: dispatch retains its element view until input release
+note: the next statement cannot protect the expired owner
+help: bind the input before dispatch and cover every exit with a verified release
+```
+
+An automatic fix must account for address-space eligibility and failure paths. A longer-lived binding alone cannot make unmapped memory accessible.
+
 ## ASC Runtime Diagnostics
 
 **Design direction.** AL safety obligations apply in every build. [Verification budgets](memory-verification.md#verification-budgets) affect how much ASC tries to prove. Runtime diagnostics control optional instrumentation and the detail of failure reports. Disabling instrumentation cannot remove a required check, change arithmetic or authorize an access.

@@ -16,7 +16,7 @@
 | `return (x, y)` | Return one tuple value. |
 | `let (a, b) = pair` | Destructure one value into two bindings. |
 
-Commas also separate parameters, generic arguments, [array elements](arrays.md#literals-and-extents) and [struct initializers](structs.md). These are properties of the enclosing grammar. There is no comma entry in the operator precedence table.
+Commas also separate parameters, generic arguments, [array elements](arrays.md#literals-and-extents), [indices](arrays.md#shape-and-indexing) and [struct initializers](structs.md). These are properties of the enclosing grammar. There is no comma entry in the operator precedence table.
 
 ### A grammar fragment for pairs and larger tuples
 
@@ -57,7 +57,7 @@ if (pending) {
 }
 ```
 
-The tuple remains a logical value even if a backend returns its fields in separate registers. Tuple element order specifies which value each binding receives. Evaluation order for effectful sibling expressions is a separate language decision.
+The tuple remains a logical value even if a backend returns its fields in separate registers. Tuple element order specifies which value each binding receives. [Call arguments](functions.md#parameter-modes) evaluate once from left to right. A tuple supplied as one argument remains one value. A general rule for sibling expressions in other contexts remains open.
 
 ## Block expressions
 

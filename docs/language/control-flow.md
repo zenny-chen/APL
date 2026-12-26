@@ -176,6 +176,8 @@ Evaluate the collection expression once. The traversal form states the element a
 
 A copy of a pointer keeps its access restrictions. Moving an element must not leave a second live owner. On early exit, clean up the current binding and the traversal state, respecting which values have already moved. The container's protocol must account for unvisited elements. Reject structural mutation that invalidates an active traversal. Updating an element through `mut` does not authorize reallocating the collection. Apply the [ownership rules](ownership.md) on all paths.
 
+The traversal owns a [cleanup scope](temporary-objects.md#traversal-scope) for the source and backing temporaries. A local `continue` keeps that scope active. For [fixed arrays](arrays.md#consuming-traversal), `foreach move` consumes the whole source before the first visit. A transfer leaving the traversal cleans the current binding if still owned and the unvisited suffix. No exit restores a partially consumed array.
+
 ## Switch and match
 
 Evaluate a `switch` subject once. Each arm has a braced body with its own scope. The first design covers signed and unsigned integers (including `isize` and `usize`), `bool`, `char` and enum values. It excludes floating-point, pointer, string and aggregate subjects. Use [`match`](optional.md#matching-and-defaults) to unpack an optional.

@@ -75,6 +75,7 @@ The parameter in `set_vertex_count` hides the global object. Qualifying the assi
 - Use four spaces for each block level in examples. Keep a single space around binary operators and after a type annotation's colon. Break long argument lists at argument boundaries.
 - Prefer one ordinary statement per line. Use `;` between statements that share a line. An optional trailing separator preserves the [block result](language/statement-termination.md#block-values). Write `unit` explicitly when that is the intended result.
 - Break after a binary operator or group the expression in parentheses. Prefer a leading `.` for a long member chain. Keep a call's opening `(` with the callee and start a returned value on the `return` line.
+- Mirror the [parameter mode](language/functions.md#parameter-modes) at calls. Spell `ref input` and `ref mut output`. Give borrowed storage a name when the loan must cross a [full expression](language/temporary-objects.md#where-cleanup-happens).
 - Keep `@` adjacent to its attribute name. Use `{}` for an intentionally empty body.
 - Write [ranges](language/control-flow.md#range-loops) compactly, as in `0usz..<count` or `0u8..=255u8`. Keep each range token intact. Whitespace around it is a style choice.
 - Keep the space between a closing generic bracket and assignment in `let item: Box<i32> = value`. Removing it changes the tokens under [maximal munch](language/lexical-structure.md#maximal-munch).

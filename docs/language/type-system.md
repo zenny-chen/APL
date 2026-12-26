@@ -90,7 +90,7 @@ The table describes ordinary local bindings. [File-scope objects](scope-and-visi
 
 ## Arrays and structs
 
-[Fixed arrays](arrays.md) include the element type and extent in their identity. `Array<Array<i32, 0>, 16>` has sixteen elements even though none of the rows contains an integer.
+[Fixed arrays](arrays.md) include the element type and extent in their identity. `Array<Array<i32, 0>, 16>` and `Array<i32, 16, 0>` denote the same type with sixteen empty rows. [Copyability](arrays.md#whole-array-values) follows the element at every extent. [Object alignment](alignment.md) has no effect on type identity.
 
 [Named structs and classes](structs.md#named-declarations) use nominal identity. An [anonymous struct](structs.md#anonymous-signatures) has an ordered signature of member names and resolved types. A transparent alias preserves either kind of identity. For example, `type Size = struct { width: u32; height: u32 }` gives a structural type a convenient spelling.
 
@@ -168,7 +168,7 @@ An unconstrained floating literal has type `f32`. A direct annotation can select
 
 ## Beyond scalar integers
 
-The [matrix product in the README](../../README.md#al-source-language) uses `read tensor<f16,M,K>` and `read tensor<f16,K,N>`. The two appearances of `K` impose an equality constraint. A type checker can diagnose a mismatch before choosing CPU vector instructions or a GPU tile size. The algorithm explicitly widens operands to `f32` and supplies its own arithmetic contract.
+The [matrix product in the README](../../README.md#al-source-language) uses [shared parameter modes](functions.md#passing-a-view) `ref tensor<f16,M,K>` and `ref tensor<f16,K,N>`. The two appearances of `K` impose an equality constraint. A type checker can diagnose a mismatch before choosing CPU vector instructions or a GPU tile size. The algorithm explicitly widens operands to `f32` and supplies its own arithmetic contract.
 
 The integer rule for wrapping addition does not define floating-point addition. Tensor layouts, access qualifiers, and the distinction between shape parameters and runtime sizes require their own decisions.
 
