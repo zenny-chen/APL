@@ -549,7 +549,8 @@ result, _ = tiled(a, b, 2, 2, 3)
 assert result == reference(a, b, 2, 2, 3) == [[58, 64], [139, 154]]
 print(result)
 
-for m, n, k in [(16, 16, 4), (17, 19, 5), (3, 2, 0), (0, 7, 4), (5, 0, 4)]:
+for m, n, k in [(16, 16, 4), (17, 19, 5), (33, 9, 3),
+                (3, 2, 0), (0, 7, 4), (5, 0, 4)]:
     a = [[(i + 2 * p) % 7 - 3 for p in range(k)] for i in range(m)]
     b = [[(3 * p + j) % 5 - 2 for j in range(n)] for p in range(k)]
     expected = reference(a, b, m, n, k)
@@ -565,10 +566,13 @@ Expected output
 [[58, 64], [139, 154]]
 M=16 N=16 K=4  16x16 (1, 1)  32x8 (1, 2)  OK
 M=17 N=19 K=5  16x16 (2, 2)  32x8 (1, 3)  OK
+M=33 N=9 K=3  16x16 (3, 1)  32x8 (2, 2)  OK
 M=3 N=2 K=0  16x16 (1, 1)  32x8 (1, 1)  OK
 M=0 N=7 K=4  16x16 (0, 1)  32x8 (0, 1)  OK
 M=5 N=0 K=4  16x16 (1, 0)  32x8 (1, 0)  OK
 ```
+
+The 33 × 9 case crosses both boundaries of a 32 × 8 tile. Only the bottom-right group writes output `[32, 8]`, the sole valid output in that group.
 
 For the 17 × 19 case, the four 16 × 16 groups own 256, 48, 16, and 3 outputs in row-major group order. The three 32 × 8 groups own 136, 136, and 51. Both cover exactly 323 outputs.
 
